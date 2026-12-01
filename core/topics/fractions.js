@@ -57,10 +57,15 @@ function read() {
   });
 }
 
-// n/d of a number: split it into d equal parts, then take n of them.
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+// n/d of a number: split it into d equal parts, then take n of them. n/d is always in lowest terms.
 function partOf() {
   const d = rand(2, MAX_D);
-  const n = rand(1, d - 1);
+  let n;
+  do {
+    n = rand(1, d - 1);
+  } while (gcd(n, d) !== 1);
   const unit = rand(1, Math.floor(MAX_OF_TOTAL / d));
   const total = d * unit;
   const value = n * unit;

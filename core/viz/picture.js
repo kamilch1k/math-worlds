@@ -195,4 +195,4 @@ function tick(i) {
   play([{ f: TICK.base + TICK.step * Math.min(i, TICK.top), d: TICK.length, type: 'triangle', gain: TICK.gain }]);
 }
 
-export { POP, ROW_TOTAL_SIZE };
+export { POP, ROW_TOTAL_SIZE, tick };

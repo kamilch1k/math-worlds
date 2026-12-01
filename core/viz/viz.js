@@ -4,6 +4,10 @@ import { CountPicture, TakePicture } from './counting.js';
 import { ArrayPicture, SharePicture } from './grouping.js';
 import { FractionPicture } from './fractions.js';
 import { BalancePicture } from './balance.js';
+import { ShapePicture } from './area.js';
+import { LinePicture } from './number-line.js';
+import { ThermoPicture } from './thermometer.js';
+import { CoordsPicture } from './coords.js';
 
 const PICTURES = {
   count: CountPicture,
@@ -12,13 +16,18 @@ const PICTURES = {
   share: SharePicture,
   fraction: FractionPicture,
   balance: BalancePicture,
+  shape: ShapePicture,
+  line: LinePicture,
+  thermo: ThermoPicture,
+  coords: CoordsPicture,
 };
 // The answer shown after misses counts up this much slower than a right answer.
 const REVEAL_SPEED = 0.5;
 
-// A world kit may theme only some pieces; the plain default fills in the rest.
+// A world kit may theme only some pieces (or some material roles); the plain default fills in the rest.
 function withDefaults(kit = {}) {
-  return { ...defaultKit, ...kit, tints: { ...defaultKit.tints, ...kit.tints } };
+  const material = (role) => kit.material?.(role) ?? defaultKit.material(role);
+  return { ...defaultKit, ...kit, material, tints: { ...defaultKit.tints, ...kit.tints } };
 }
 
 /**

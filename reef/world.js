@@ -15,6 +15,7 @@ import { createWhale } from './whale.js';
 import { createJellies } from './jellies.js';
 import { createDirector } from './director.js';
 import { reefSounds } from './sounds.js';
+import { reefVizKit } from './viz-kit.js';
 import { CLAM, heightAt } from './layout.js';
 
 export const REEF_META = {
@@ -82,6 +83,7 @@ export function createReef(stage) {
   }
 
   return {
+    vizKit: reefVizKit,
     update(dt, t) {
       now = t;
       time.value = t;

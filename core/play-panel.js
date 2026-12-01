@@ -7,17 +7,27 @@ import { renderTokens, tokenLine, fitLine } from './tokens.js';
 // Longest number the kid can type; a fraction allows this many digits on each side of '/'.
 const MAX_DIGITS = 4;
 const LOW_TIME = 10;
+const MINUS = '−';
 const NUMBER_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '⌫', '0', '✓'];
-const FRACTION_KEYS = ['7', '8', '9', '⌫', '4', '5', '6', '/', '1', '2', '3', '0', '✓'];
-const KEY_CLASS = { '✓': 'key ok', '⌫': 'key back', '/': 'key slash' };
+const KEY_CLASS = { '✓': 'key ok', '⌫': 'key back', '/': 'key slash', [MINUS]: 'key sign' };
 
-function wantsFraction(problem) {
-  return problem.answer.kind === 'fraction';
+// Plain answers get a 3-wide pad; a fraction or signed answer adds its key on a 4-wide pad with ✓ along the bottom.
+function padKeys({ fraction, signed }) {
+  if (!fraction && !signed) return NUMBER_KEYS;
+  const keys = ['7', '8', '9', '⌫', '4', '5', '6', fraction ? '/' : MINUS, '1', '2', '3', '0'];
+  if (fraction && signed) keys.push(MINUS);
+  return [...keys, '✓'];
 }
+
+function padKind(problem) {
+  return { fraction: problem.answer.kind === 'fraction', signed: Boolean(problem.answer.signed) };
+}
+
+const samePad = (a, b) => a.fraction === b.fraction && a.signed === b.signed;
 
 /**
  * The card shown during a round: timer, prompt, problem tokens, answer box and number pad.
- * onAnswer(value) gets the typed string ('7', '3/4'); onHelp() opens the explanation.
+ * onAnswer(value) gets the typed string ('7', '3/4', '-5'); onHelp() opens the explanation.
  */
 export function createPlayPanel({ onAnswer, onHelp }) {
   const root = el('section', 'card play');
@@ -46,13 +56,14 @@ export function createPlayPanel({ onAnswer, onHelp }) {
   root.append(timeBar, stats, promptRow, problemBox, answerWrap, feedback, pad);
 
   let problem = null;
+  let kind = null;
   let value = '';
 
-  function buildPad(fraction) {
-    const keys = fraction ? FRACTION_KEYS : NUMBER_KEYS;
-    pad.replaceChildren(...keys.map((key) => button(KEY_CLASS[key] ?? 'key', key, () => press(key))));
-    pad.classList.toggle('fraction', fraction);
-    answerBox.classList.toggle('fraction', fraction);
+  function buildPad(next) {
+    kind = next;
+    pad.replaceChildren(...padKeys(kind).map((key) => button(KEY_CLASS[key] ?? 'key', key, () => press(key))));
+    pad.classList.toggle('wide', kind.fraction || kind.signed);
+    answerBox.classList.toggle('fraction', kind.fraction);
   }
 
   function renderValue() {
@@ -63,29 +74,43 @@ export function createPlayPanel({ onAnswer, onHelp }) {
     answerBox.setAttribute('aria-label', value);
   }
 
+  const digits = () => value.replace(MINUS, '');
+
   function canType(key) {
-    const parts = value.split('/');
-    if (key === '/') return wantsFraction(problem) && parts.length === 1 && parts[0] !== '';
+    const parts = digits().split('/');
+    if (key === '/') return kind.fraction && parts.length === 1 && parts[0] !== '';
     return parts[parts.length - 1].length < MAX_DIGITS;
+  }
+
+  // The minus key flips the sign of the whole number, wherever the kid is in typing it.
+  function flipSign() {
+    value = value.startsWith(MINUS) ? value.slice(1) : MINUS + value;
   }
 
   function press(key) {
     if (key === '✓') {
-      if (value) onAnswer(value);
+      // Checking reads a plain hyphen-minus, as typed on a keyboard: '−5' goes out as '-5'.
+      if (digits()) onAnswer(value.replace(MINUS, '-'));
       return;
     }
     sfx.key();
     if (key === '⌫') value = value.slice(0, -1);
+    else if (key === MINUS) flipSign();
     else if (canType(key)) value += key;
     renderValue();
   }
 
+  function keyOf(event) {
+    if (/^[0-9/]$/.test(event.key)) return event.key;
+    if (event.key === '-' || event.key === MINUS) return kind.signed ? MINUS : null;
+    return { Backspace: '⌫', Enter: '✓' }[event.key] ?? null;
+  }
+
   function onKey(event) {
     if (root.hidden || event.target.closest('input, select')) return;
-    if (/^[0-9/]$/.test(event.key)) press(event.key);
-    else if (event.key === 'Backspace') press('⌫');
-    else if (event.key === 'Enter') press('✓');
-    else return;
+    const key = keyOf(event);
+    if (!key) return;
+    press(key);
     event.preventDefault();
   }
   window.addEventListener('keydown', onKey);
@@ -98,16 +123,16 @@ export function createPlayPanel({ onAnswer, onHelp }) {
 
   new ResizeObserver(() => fitLine(problemBox, problemRow)).observe(problemBox);
 
-  function say(text, kind) {
+  function say(text, tone) {
     feedback.textContent = text;
-    feedback.className = `feedback ${kind}`;
+    feedback.className = `feedback ${tone}`;
     replayClass(feedback, 'show');
   }
 
   return {
     root,
     setProblem(next) {
-      if (!problem || wantsFraction(problem) !== wantsFraction(next)) buildPad(wantsFraction(next));
+      if (!kind || !samePad(kind, padKind(next))) buildPad(padKind(next));
       problem = next;
       renderTokens(problemRow, next.tokens);
       problemBox.setAttribute('aria-label', next.text);

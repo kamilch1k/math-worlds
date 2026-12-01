@@ -9,6 +9,7 @@ import { createFinale } from './finale.js';
 import { createCameraRig } from './camera-rig.js';
 import { createLabels, TOASTS } from './labels.js';
 import { sounds } from './sounds.js';
+import { spaceVizKit } from './viz-kit.js';
 
 export const META = {
   title: { ru: 'Звёздный рейс', en: 'Star Hop' },
@@ -70,6 +71,7 @@ export async function createWorld(stage) {
   }
 
   return {
+    vizKit: spaceVizKit,
     update(dt, time) {
       const speed = SPEED[mode] + rocket.boostLevel * BOOST_SPEED + fx.warpLevel * WARP_SPEED;
       sky.update(dt, time, speed);

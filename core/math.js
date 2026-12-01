@@ -4,6 +4,8 @@ import { ARITH_TOPICS } from './topics/arith.js';
 import { FRACTION_TOPICS } from './topics/fractions.js';
 import { EQUATION_TOPICS } from './topics/equations.js';
 import { EXPRESSION_TOPICS } from './topics/expressions.js';
+import { GEOMETRY_TOPICS } from './topics/geometry.js';
+import { NEGATIVE_TOPICS } from './topics/negatives.js';
 
 export const GROUPS = [
   { id: 'count', sign: '+', name: { ru: 'Сложение и вычитание', en: 'Adding & taking away' } },
@@ -11,10 +13,14 @@ export const GROUPS = [
   { id: 'frac', sign: '½', name: { ru: 'Дроби', en: 'Fractions' } },
   { id: 'eq', sign: 'x', name: { ru: 'Уравнения', en: 'Equations' } },
   { id: 'expr', sign: '( )', name: { ru: 'Порядок действий', en: 'Order of operations' } },
+  { id: 'geo', sign: '▭', name: { ru: 'Геометрия', en: 'Geometry' } },
+  { id: 'neg', sign: '−', name: { ru: 'Отрицательные числа', en: 'Negative numbers' } },
 ];
 
 // Ids are stable: best scores are saved under them.
-export const TOPICS = [...ARITH_TOPICS, ...FRACTION_TOPICS, ...EQUATION_TOPICS, ...EXPRESSION_TOPICS];
+export const TOPICS = [
+  ...ARITH_TOPICS, ...FRACTION_TOPICS, ...EQUATION_TOPICS, ...EXPRESSION_TOPICS, ...GEOMETRY_TOPICS, ...NEGATIVE_TOPICS,
+];
 
 export function topicById(id) {
   return TOPICS.find((topic) => topic.id === id) ?? TOPICS[0];
@@ -30,21 +36,26 @@ export function makeProblem(topicId, previous) {
   return next;
 }
 
-const WHOLE_INPUT = /^\d+$/;
+// A whole number may start with '−' or '-'; only signed answers accept it.
+const WHOLE_INPUT = /^([−-]?)(\d+)$/;
 const FRACTION_INPUT = /^(\d+)\/(\d+)$/;
 
 function parseInput(input) {
   const text = String(input).replace(/\s+/g, '');
-  if (WHOLE_INPUT.test(text)) return { n: Number(text), d: 1, whole: true };
+  const whole = WHOLE_INPUT.exec(text);
+  if (whole) {
+    const negative = Boolean(whole[1]);
+    return { n: negative ? -Number(whole[2]) : Number(whole[2]), d: 1, whole: true, negative };
+  }
   const match = FRACTION_INPUT.exec(text);
-  return match ? { n: Number(match[1]), d: Number(match[2]), whole: false } : null;
+  return match ? { n: Number(match[1]), d: Number(match[2]), whole: false, negative: false } : null;
 }
 
 /** Number answers must match exactly; fractions match by value (6/8 for 3/4, 1 for 4/4). */
 export function checkAnswer(problem, input) {
   const value = parseInput(input);
-  if (!value || value.d === 0) return false;
   const { answer } = problem;
+  if (!value || value.d === 0 || (value.negative && !answer.signed)) return false;
   if (answer.kind === 'number') return value.whole && value.n === answer.value;
   return value.n * answer.d === answer.n * value.d;
 }

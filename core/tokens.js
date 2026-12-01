@@ -5,12 +5,31 @@ const MIN_FONT_PX = 16;
 // A term's own sign ('− x'), drawn upright even when the term is styled.
 const SIGNED = /^([+−]) (.+)$/;
 const PAREN_CLASS = { '(': 'open', ')': 'close' };
+// A number with an optional bracket, minus and degree unit: '−3', '(−3)', '−5°', '−12 °C', or a lone typed '−'.
+const NUMBER = /^(\(?)([−-]?)(\d[\d.,]*)?( ?°C?)?(\)?)$/;
+
+/** Text of a token or fraction part; negative numbers get a real minus sign and quiet brackets. */
+function textNode(text, className) {
+  const node = el('span', className);
+  const number = NUMBER.exec(text);
+  if (!number || !(number[2] || number[3])) {
+    node.textContent = text;
+    return node;
+  }
+  const [, open, minus, digits = '', unit, close] = number;
+  if (open) node.append(el('span', 'tok-bracket', open));
+  if (minus) node.append(el('span', 'tok-neg', '−'));
+  node.append(digits);
+  if (unit) node.append(el('span', 'tok-unit', unit.trim()));
+  if (close) node.append(el('span', 'tok-bracket', close));
+  return node;
+}
 
 // '?' is the unknown, '' a part the kid has not typed yet: both show as a dashed box.
 function part(value) {
   const text = String(value);
   if (text === '?' || text === '') return el('span', 'tok-box', text);
-  return el('span', 'frac-part', text);
+  return textNode(text, 'frac-part');
 }
 
 function fraction([n, d]) {
@@ -24,9 +43,9 @@ export function tokenContent(token) {
   if (token.frac) return fraction(token.frac);
   if (token.role === 'q') return part('?');
   const signed = SIGNED.exec(token.text);
-  if (!signed) return el('span', 'tok-text', token.text);
-  const node = el('span', 'tok-text');
-  node.append(el('span', 'tok-sign', signed[1]), ` ${signed[2]}`);
+  if (!signed) return textNode(token.text, 'tok-text');
+  const node = textNode(signed[2], 'tok-text');
+  node.prepend(el('span', 'tok-sign', signed[1]), ' ');
   return node;
 }
 

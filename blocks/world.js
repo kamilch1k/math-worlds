@@ -14,6 +14,7 @@ import { createPet } from './pet.js';
 import { createDirector } from './camera.js';
 import { uTime } from './materials.js';
 import { tunes } from './sounds.js';
+import { vizKit } from './viz-kit.js';
 import { FLAG_POLE } from './blueprint.js';
 import { BUILD_ORIGIN, GROUND_Y, HERO_SPOT, PET_HOME } from './layout.js';
 
@@ -81,6 +82,7 @@ export function createWorld(stage) {
   }
 
   return {
+    vizKit,
     update(dt, time) {
       uTime.value = time;
       for (const part of updaters) part.update(dt, time);

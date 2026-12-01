@@ -1,18 +1,31 @@
 // Checks every topic against core/CONTRACTS.md: node tools/test-math.mjs (no dependencies).
 // Answers are recomputed independently by parsing each line's text and evaluating it exactly.
 import { GROUPS, TOPICS, topicById, makeProblem, checkAnswer } from '../core/math.js';
+import { checkVizSpec, cellCount } from './viz-spec-checks.mjs';
 
 const RUNS = 300;
-const MAX_OBJECTS = 100;
-const MAX_SLICES = 12;
 const MIN_STEPS = 2;
 const MAX_STEPS = 5;
 const ROLES = new Set(['num', 'op', 'eq', 'x', 'q', 'coef', 'frac', 'paren']);
-const TINTS = new Set(['a', 'b', 'x', 'good', 'dim']);
-const SHAPES = new Set(['round', 'bar']);
 const LEGACY_IDS = ['add10', 'sub10', 'add20', 'sub20', 'add100', 'sub100', 'missing', 'times', 'divide', 'mix'];
 const PLAIN_FACTS = new Set(['add10', 'sub10', 'times', 'divide', 'mix', 'add100', 'sub100']);
 const FRACTION_ANSWERS = new Set(['frac-read', 'frac-add', 'frac-sub', 'frac-add-diff']);
+const SIGNED_GROUP = 'neg';
+// A number token: an optional own sign ('− 5'), then the number; signed topics also write −4 and (−4).
+const NUMBER_TEXT = /^(?:[+−×:] )?\d+$/;
+const SIGNED_TEXT = /^(?:[+−×:] )?(?:−?\d+|\(−\d+\))$/;
+// What the geometry picture measures, and where a walk picture stands at the end.
+const MEASURED = {
+  perimeter: (spec) => 2 * (spec.rects[0].w + spec.rects[0].h),
+  area: cellCount,
+  'area-shape': cellCount,
+  side: (spec) => spec.rects[0][spec.ask],
+};
+const STANDS_AT = {
+  line: (spec) => [spec.marker],
+  thermo: (spec) => [spec.value],
+  coords: (spec) => [spec.walker.x, spec.walker.y],
+};
 
 const failures = [];
 function check(ok, message, context) {
@@ -36,9 +49,11 @@ const ARITH = {
 const PRECEDENCE = { '+': 1, '−': 1, '×': 2, ':': 2, '/': 3 };
 const same = (p, q) => p.n === q.n && p.d === q.d;
 
-// Shunting-yard over one side of a line; 'x' and '?' are the unknown, '3x' is 3 × x.
+// Shunting-yard over one side of a line; '?' and the letters x, y, P, S are the unknown, '3x' is 3 × x,
+// and a '−' with no value before it is a negative sign (−4, (−3)).
+const UNKNOWN = /^[xyPS?]$/;
 function evaluate(text, unknown) {
-  const parts = text.match(/\d+|[x?()+−×:/]/g) ?? [];
+  const parts = text.match(/\d+|[xyPS?()+−×:/]/g) ?? [];
   const values = [];
   const ops = [];
   const reduce = () => {
@@ -52,10 +67,11 @@ function evaluate(text, unknown) {
   };
   let afterValue = false;
   for (const part of parts) {
-    const isValue = /\d/.test(part) || part === 'x' || part === '?';
+    const isValue = /\d/.test(part) || UNKNOWN.test(part);
     if (isValue && afterValue) pushOp('×');
+    if (part === '−' && !afterValue) values.push(rational(0));
     if (/\d/.test(part)) values.push(rational(Number(part)));
-    else if (part === 'x' || part === '?') values.push(unknown);
+    else if (UNKNOWN.test(part)) values.push(unknown);
     else if (part === '(') ops.push(part);
     else if (part === ')') {
       while (ops.at(-1) !== '(') reduce();
@@ -82,10 +98,10 @@ function lineHolds(tokens, answer) {
   return Boolean(l && r && same(l, r));
 }
 
-function checkTokens(tokens, context) {
+function checkTokens(tokens, context, signed) {
   const ids = tokens.map((t) => t.id);
   check(new Set(ids).size === ids.length, 'token ids repeat in a line', context);
-  for (const token of tokens) {
+  tokens.forEach((token, i) => {
     check(ROLES.has(token.role), `bad role ${token.role}`, context);
     if (token.role === 'frac') {
       check(token.frac.length === 2 && token.frac.every((v) => v === '?' || (Number.isInteger(v) && v >= 0)), 'bad fraction token', context);
@@ -93,63 +109,30 @@ function checkTokens(tokens, context) {
       check(typeof token.text === 'string' && token.text.length > 0, 'token without text', context);
     }
     if (token.role === 'num') {
-      const value = Number(token.text.replace(/^[+−×:]\s*/, ''));
-      check(Number.isInteger(value) && value >= 0, 'number token is not a whole number', context);
+      check((signed ? SIGNED_TEXT : NUMBER_TEXT).test(token.text), `bad number token "${token.text}"`, context);
+      const afterSign = tokens[i - 1]?.role === 'op';
+      check(!token.text.startsWith('(') || afterSign, 'bracketed number not after a sign', context);
+      check(!token.text.startsWith('−') || !afterSign, 'negative number after a sign needs brackets', context);
     }
-  }
+  });
 }
-
-const tinted = (list) => list.every((g) => Number.isInteger(g.n) && g.n > 0 && TINTS.has(g.tint));
 
 function checkViz(spec, answer, context) {
-  const fine = (ok, what) => check(ok, `viz ${spec.type}: ${what}`, { spec, ...context });
-  switch (spec.type) {
-    case 'count':
-      fine(tinted(spec.groups), 'groups');
-      fine(spec.groups.reduce((sum, g) => sum + g.n, 0) <= MAX_OBJECTS, 'too many objects');
-      break;
-    case 'take':
-      fine(Number.isInteger(spec.n) && spec.n <= MAX_OBJECTS && spec.remove >= 0 && spec.remove <= spec.n, 'counts');
-      break;
-    case 'array':
-      fine(spec.rows >= 1 && spec.cols >= 1 && spec.rows * spec.cols <= MAX_OBJECTS, 'size');
-      break;
-    case 'share':
-      fine(spec.n <= MAX_OBJECTS && spec.groups >= 1 && spec.n % spec.groups === 0, 'uneven share');
-      fine(spec.pick === undefined || (spec.pick >= 0 && spec.pick < spec.groups), 'pick');
-      break;
-    case 'fraction':
-      fine(SHAPES.has(spec.shape) && spec.wholes.length > 0, 'shape');
-      for (const w of spec.wholes) {
-        fine(Number.isInteger(w.d) && w.d >= 2 && w.d <= MAX_SLICES && tinted(w.parts), 'whole');
-        fine(w.parts.reduce((sum, p) => sum + p.n, 0) <= w.d, 'more parts than slices');
-      }
-      break;
-    case 'balance': {
-      const x = answer.value;
-      const side = (p) => p.x * x + p.units - (p.minus ?? 0);
-      const counts = [spec.left, spec.right].flatMap((p) => [p.x, p.units, p.minus ?? 0]);
-      fine(counts.every((n) => Number.isInteger(n) && n >= 0 && n <= MAX_OBJECTS), 'pan counts');
-      fine(side(spec.left) === side(spec.right), 'scales are not level');
-      fine(spec.xValue === undefined || spec.xValue === x, 'xValue is not the answer');
-      break;
-    }
-    case 'none':
-      break;
-    default:
-      fine(false, 'unknown type');
-  }
+  checkVizSpec(spec, answer, (ok, what) => check(ok, `viz ${spec.type}: ${what}`, { spec, ...context }));
 }
+
+// Written the way the play card writes it: −4 with U+2212.
+const shown = (value) => (value < 0 ? `−${-value}` : String(value));
 
 // The '?' box may stay in the last line ('? = 7'), but no fraction is left half unknown.
 function answerShown(tokens, answer) {
   if (tokens.some((t) => t.frac && t.frac.includes('?'))) return false;
   if (answer.kind === 'fraction') return tokens.some((t) => t.frac && t.frac[0] === answer.n && t.frac[1] === answer.d);
-  const text = String(answer.value);
+  const text = shown(answer.value);
   return tokens.some((t) => (t.role === 'num' && t.text === text) || (t.frac && t.frac.includes(answer.value)));
 }
 
-function checkSteps(problem, context) {
+function checkSteps(problem, context, signed) {
   const { steps } = problem;
   check(steps === null || (steps.length >= MIN_STEPS && steps.length <= MAX_STEPS), 'step count', context);
   if (!steps) return;
@@ -157,7 +140,7 @@ function checkSteps(problem, context) {
   check(answerShown(steps.at(-1).tokens, problem.answer), 'last step does not show the answer', { ...context, last: squash(steps.at(-1).tokens) });
   steps.forEach((s, i) => {
     const where = { ...context, step: i, line: squash(s.tokens) };
-    checkTokens(s.tokens, where);
+    checkTokens(s.tokens, where, signed);
     check(lineHolds(s.tokens, problem.answer), 'step line is not true', where);
     check(Boolean(s.say?.ru && s.say?.en), 'step without ru/en say', where);
     const ids = new Set(s.tokens.map((t) => t.id));
@@ -176,7 +159,13 @@ function checkAnswers(problem, context) {
   const yes = (input) => check(checkAnswer(problem, input), `rejects right input "${input}"`, context);
   const no = (input) => check(!checkAnswer(problem, input), `accepts wrong input "${input}"`, context);
   if (answer.kind === 'number') {
-    yes(String(answer.value));
+    const v = answer.value;
+    yes(shown(v));
+    if (v < 0) yes(`-${-v}`);
+    if (v > 0 || !answer.signed) {
+      no(`−${v}`);
+      no(`-${v}`);
+    }
     no(String(answer.value + 1));
     no(`${answer.value * 2}/2`);
   } else {
@@ -191,16 +180,31 @@ function checkAnswers(problem, context) {
   no('/');
 }
 
+// The picture holds the answer: geometry measures it, a walk ends on it.
+function checkPictureAnswer(topic, problem, context) {
+  const { answer, viz, steps } = problem;
+  if (MEASURED[topic.id]) check(MEASURED[topic.id](viz) === answer.value, 'picture does not measure the answer', { ...context, viz });
+  if (topic.group !== SIGNED_GROUP) return;
+  const last = steps.at(-1).viz;
+  check(STANDS_AT[last.type]?.(last).includes(answer.value), 'walk does not end on the answer', { ...context, last });
+  const negative = answer.value < 0 || /−\d/.test(problem.text) || viz.points?.some((p) => p.x < 0 || p.y < 0);
+  check(negative, 'no negative number in the problem', context);
+  check(last.type !== 'line' || !problem.text.startsWith('0 '), 'a walk on the line starts at 0', context);
+}
+
 function checkProblem(topic, problem) {
   const context = { topic: topic.id, text: problem.text };
   const { answer } = problem;
+  const signed = topic.group === SIGNED_GROUP;
   check(problem.topic === topic.id, 'problem.topic is wrong', context);
   check(problem.prompt === null || Boolean(problem.prompt.ru && problem.prompt.en), 'prompt needs ru and en', context);
   check(squash(problem.tokens) === problem.text.replace(/\s+/g, ''), 'text does not match tokens', context);
   check(typeof problem.full === 'string' && !problem.full.includes('?'), 'full line', { ...context, full: problem.full });
-  checkTokens(problem.tokens, context);
+  check(!/-/.test(problem.text + problem.full), 'ASCII hyphen instead of −', { ...context, full: problem.full });
+  checkTokens(problem.tokens, context, signed);
+  check(signed === (answer.signed === true), 'only negative-number topics have signed answers', context);
   if (answer.kind === 'number') {
-    check(Number.isInteger(answer.value) && answer.value >= 0, 'number answer is not whole', context);
+    check(Number.isInteger(answer.value) && (signed || answer.value >= 0), 'number answer is not whole', context);
     if (topic.group === 'eq') check(answer.value > 0, 'equation answer is not positive', context);
   } else {
     check(Number.isInteger(answer.n) && Number.isInteger(answer.d) && answer.n > 0 && answer.d > 0 && answer.n <= answer.d, 'fraction answer', context);
@@ -211,9 +215,11 @@ function checkProblem(topic, problem) {
     const [w] = problem.viz.wholes;
     check(same(rational(w.parts[0].n, w.d), answerValue(answer)), 'coloured part is not the answer', context);
   }
+  if (topic.id === 'frac-of') check(gcd(...problem.tokens[0].frac) === 1, 'fraction is not in lowest terms', context);
   checkViz(problem.viz, answer, context);
   check(PLAIN_FACTS.has(topic.id) || problem.steps !== null, 'topic needs steps', context);
-  checkSteps(problem, context);
+  checkSteps(problem, context, signed);
+  if (problem.steps) checkPictureAnswer(topic, problem, context);
   checkAnswers(problem, context);
 }
 

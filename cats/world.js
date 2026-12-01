@@ -10,6 +10,7 @@ import { createFx } from './fx.js';
 import { CameraRig } from './cameraRig.js';
 import { catSounds } from './sounds.js';
 import { pounce, hop, tilt, groom, yawn } from './catActions.js';
+import { catsVizKit } from './viz-kit.js';
 
 export const META = {
   title: { ru: 'Котокафе', en: 'Cat Café' },
@@ -153,6 +154,8 @@ export function createWorld(stage) {
   }
 
   return {
+    vizKit: catsVizKit,
+
     onMenu() {
       mode = 'menu';
       resetCafe();

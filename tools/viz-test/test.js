@@ -16,6 +16,15 @@ const fraction = (n, d) => ({ kind: 'fraction', n, d });
 const problem = (viz, answer) => ({ viz, answer });
 const whole = (d, ...parts) => ({ d, parts: parts.map(([n, tint]) => ({ n, tint })) });
 const side = (x, units) => ({ x, units });
+const solve = (p) => [[0, (v) => v.show(p)], [1.2, (v) => v.solved(p)]];
+const morphs = (p, ...specs) => [[0, (v) => v.show(p)], ...specs.map((spec, i) => [1.2 + i * STEP_GAP, (v) => v.morph(spec)])];
+const rect = (x, y, w, h, tint) => ({ x, y, w, h, tint });
+const shape = (show, rects, more = {}) => ({ type: 'shape', rects, show, labels: true, ...more });
+const line = (min, max, marker, hops = []) => ({ type: 'line', min, max, marker, hops, zero: true });
+const hop = (from, to, tint = 'a') => ({ from, to, tint });
+const thermo = (min, max, value, from) => ({ type: 'thermo', min, max, value, from });
+const coords = (points, walker, path, range = 5) => ({ type: 'coords', range, points, walker, path });
+const L_SHAPE = [rect(0, 0, 5, 2, 'a'), rect(0, 2, 2, 3, 'b')];
 
 // Each scene: [time in seconds, action] pairs; `p` is the scene's problem.
 const SCENES = {
@@ -47,6 +56,27 @@ const SCENES = {
     [0, (v) => v.show(p)],
     [1.2, (v) => v.morph({ type: 'balance', left: side(1, 0), right: side(0, 12), xValue: 7 })],
   ],
+  'area 4 × 3': () => solve(problem(shape('area', [rect(0, 0, 4, 3, 'a')]), number(12))),
+  'area L': () => solve(problem(shape('area', L_SHAPE), number(16))),
+  'perimeter 5 × 3': () => solve(problem(shape('perimeter', [rect(0, 0, 5, 3, 'a')]), number(16))),
+  'perimeter L': () => solve(problem(shape('perimeter', L_SHAPE), number(20))),
+  'morph area L by parts': () => morphs(problem(shape('area', L_SHAPE), number(16)), shape('area', L_SHAPE, { fill: 10 }), shape('area', L_SHAPE, { fill: 16 })),
+  'morph perimeter by sides': () => morphs(problem(shape('perimeter', [rect(0, 0, 5, 3, 'a')]), number(16)), shape('perimeter', [rect(0, 0, 5, 3, 'a')], { trace: 5 / 16 }), shape('perimeter', [rect(0, 0, 5, 3, 'a')], { trace: 1 })),
+  'area missing side': () => solve(problem(shape('area', [rect(0, 0, 4, 3, 'a')], { ask: 'h' }), number(3))),
+  'perimeter missing side': () => solve(problem(shape('perimeter', [rect(0, 0, 6, 2, 'a')], { ask: 'w' }), number(6))),
+  'line −3 + 5': () => solve(problem(line(-5, 5, -3), number(2))),
+  'line −10..10: 4 − 9': () => solve(problem(line(-10, 10, 4), number(-5))),
+  'morph line −3 + 5 via 0': () => morphs(problem(line(-5, 5, -3), number(2)), line(-5, 5, 0, [hop(-3, 0)]), line(-5, 5, 2, [hop(-3, 0), hop(0, 2, 'b')])),
+  'thermo −3° → +5°': () => solve(problem(thermo(-10, 10, 2, -3), number(2))),
+  'thermo read 7°': () => solve(problem(thermo(-20, 20, 7), number(7))),
+  'morph thermo 4° → −6°': () => morphs(problem(thermo(-10, 10, -6, 4), number(-6)), thermo(-10, 10, 0, 4), thermo(-10, 10, -6, 4)),
+  'coords A(3; −2)': () => solve(problem(coords([{ x: 3, y: -2, tint: 'a', label: 'A' }]), number(3))),
+  'coords points': () => solve(problem(coords([{ x: -4, y: 2, tint: 'a', label: 'A' }, { x: 2, y: 4, tint: 'b', label: 'B' }, { x: -1, y: -3, tint: 'x', label: 'C' }]), number(2))),
+  'morph coords walk': () => morphs(
+    problem(coords([{ x: -3, y: 4, tint: 'a', label: 'A' }]), number(-3)),
+    coords([{ x: -3, y: 4, tint: 'a', label: 'A' }], { x: -3, y: 0 }, [[0, 0], [-3, 0]]),
+    coords([{ x: -3, y: 4, tint: 'a', label: 'A' }], { x: -3, y: 4 }, [[0, 0], [-3, 0], [-3, 4]]),
+  ),
   'fast answers': () => {
     const list = [3, 6, 2, 7, 4].map((n) => problem({ type: 'count', groups: [{ n, tint: 'a' }, { n: 2, tint: 'b' }] }, number(n + 2)));
     return list.flatMap((p, i) => [[i * 0.8, (v) => v.show(p)], [i * 0.8 + 0.7, (v) => v.solved(p)]]);

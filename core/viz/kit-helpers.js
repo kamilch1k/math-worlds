@@ -119,3 +119,10 @@ export function numberSprite(text, colour) {
   sprite.renderOrder = 10;
   return sprite;
 }
+
+/** A plain lit material in any colour, or an unlit glowing one; shared by every picture that asks. */
+export function colourMaterial(colour, glow = false) {
+  return cached(`material:${cssColour(colour)}:${glow}`, () => (glow
+    ? new THREE.MeshBasicMaterial({ color: colour })
+    : new THREE.MeshStandardMaterial({ color: colour, roughness: 0.55, metalness: 0 })));
+}

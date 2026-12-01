@@ -25,9 +25,9 @@ export async function boot(createWorld, meta) {
       if (!round || round.over) return;
       explain(round.skip());
     },
+    // A step without its own picture keeps the latest one before it, so jumping to a step still shows it.
     onExplainStep(step, index) {
-      const spec = step.viz ?? (index === 0 ? explained.viz : null);
-      if (spec) viz.morph(spec);
+      viz.morph(explained.steps.slice(0, index + 1).findLast((s) => s.viz)?.viz ?? explained.viz);
     },
     onExplainClose: resume,
     onMenu() {

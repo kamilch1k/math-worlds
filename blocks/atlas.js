@@ -31,7 +31,25 @@ const PAL = {
   gold: ['#ffd447', '#f6c22e', '#ffe070'],
   gravel: ['#b0a28a', '#a1937b', '#bfb29b', '#93856e'],
   gems: ['#4fe6ff', '#ff6ad5', '#ffe14d', '#7cff7a'],
+  crystal: ['#5fd3f5', '#4cc4ec', '#74def9'],
+  amethyst: ['#a874ea', '#9a63e0', '#b585f0'],
+  emerald: ['#46cf63', '#3bc057', '#55db70'],
+  snow: ['#e3ebf4', '#dae4ef', '#eaf0f7'],
+  snowDark: ['#c6d5e6', '#cfdcea'],
 };
+
+// The '?' on the mystery block, 6 x 8 pixels.
+const QUESTION = [
+  '.####.',
+  '##..##',
+  '....##',
+  '...##.',
+  '..##..',
+  '..##..',
+  '......',
+  '..##..',
+];
+const QUESTION_AT = { x: 5, y: 4 };
 
 function cracks(p, count) {
   for (let i = 0; i < count; i++) {
@@ -78,6 +96,33 @@ function gemCluster(p, color) {
     if (p.r() < 0.8) p.lit(x + dx, y + dy, color);
   }
   p.lit(x, y, '#ffffff');
+}
+
+// A shiny block: light top-left rim, dark bottom-right rim and a glint (gold and the gem blocks).
+function polished(p, tones, light, dark, shine) {
+  p.fill(tones);
+  p.each((x, y) => {
+    if (x === 15 || y === 15) p.set(x, y, dark);
+    else if (x === 0 || y === 0) p.set(x, y, light);
+  });
+  for (let i = 0; i < 4; i++) p.set(3 + i, 3, shine);
+  p.set(3, 4, shine);
+}
+
+// Gem blocks differ in pattern as well as colour: a diamond, a framed square or diagonal facets.
+function facets(p, inside, colour) {
+  p.each((x, y) => {
+    if (x > 0 && x < 15 && y > 0 && y < 15 && inside(x, y)) p.set(x, y, colour);
+  });
+}
+
+// White '?' with a dark outline one pixel wide all round.
+function questionMark(p) {
+  const pixels = QUESTION.flatMap((row, dy) => [...row].flatMap((c, dx) => (c === '#' ? [[QUESTION_AT.x + dx, QUESTION_AT.y + dy]] : [])));
+  for (const [x, y] of pixels) {
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) p.set(x + ox, y + oy, '#3b1a6e');
+  }
+  for (const [x, y] of pixels) p.set(x, y, '#ffffff');
 }
 
 const PAINTERS = {
@@ -211,17 +256,31 @@ const PAINTERS = {
     door(p, true);
   },
   gold(p) {
-    p.fill(PAL.gold);
-    p.each((x, y) => {
-      if (x === 15 || y === 15) p.set(x, y, '#c98f1c');
-      else if (x === 0 || y === 0) p.set(x, y, '#fff1a8');
-    });
-    for (let i = 0; i < 4; i++) p.set(3 + i, 3, '#fffbe0');
-    p.set(3, 4, '#fffbe0');
+    polished(p, PAL.gold, '#fff1a8', '#c98f1c', '#fffbe0');
   },
   gravel(p) {
     p.fill(PAL.gravel);
     p.speckle(PAL.stoneDark, 6);
+  },
+  crystal(p) {
+    polished(p, PAL.crystal, '#d4f6ff', '#1f86b8', '#ffffff');
+    facets(p, (x, y) => Math.abs(x - 7.5) + Math.abs(y - 7.5) === 6, '#2a9fd0');
+  },
+  emerald(p) {
+    polished(p, PAL.emerald, '#c4f7c9', '#1f8a3a', '#f2fff0');
+    facets(p, (x, y) => Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) === 4.5, '#2aa548');
+  },
+  amethyst(p) {
+    polished(p, PAL.amethyst, '#ead8ff', '#5a2d99', '#ffffff');
+    facets(p, (x, y) => (x + y) % 6 === 0, '#8a52d4');
+  },
+  question(p) {
+    PAINTERS.amethyst(p);
+    questionMark(p);
+  },
+  snow(p) {
+    polished(p, PAL.snow, '#ffffff', '#a9bdd6', '#ffffff');
+    p.speckle(PAL.snowDark, 14);
   },
 };
 
@@ -303,6 +362,7 @@ export function pixelTexture(source) {
 }
 
 let textures = null;
+const tileTextures = new Map();
 
 // The colour atlas and its glow twin (black except ore, lantern and window pixels).
 export function atlasTextures() {
@@ -326,6 +386,21 @@ export function atlasTextures() {
   });
   textures = { map: pixelTexture(color), glowMap: pixelTexture(glow) };
   return textures;
+}
+
+// One tile as its own repeating texture, cut from the atlas once; v points up like plain geometry uvs.
+export function tileTexture(name) {
+  if (!tileTextures.has(name)) {
+    const id = TILES[name];
+    const source = canvas(TILE, TILE);
+    source.getContext('2d').drawImage(atlasTextures().map.image, (id % COLS) * CELL + PAD, Math.floor(id / COLS) * CELL + PAD, TILE, TILE, 0, 0, TILE, TILE);
+    const texture = pixelTexture(source);
+    texture.flipY = true;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    tileTextures.set(name, texture);
+  }
+  return tileTextures.get(name);
 }
 
 // A unit cube whose faces show atlas tiles: side for the walls, top and bottom for the caps.

@@ -135,3 +135,78 @@ Added on top of the shapes above; nothing above changed.
   the clock while an explanation plays, and `round.skip()` gives up the current problem (no points, streak resets).
 - **HUD.** Screens are `menu | play | explain | result`; the menu (core/menu.js) has one tab per `GROUPS` entry.
   `window.mathWorld` also carries `viz`, and `hud.explain.step(i)` jumps to step i for screenshot checks.
+
+## Extensions (core v3: geometry and negative numbers)
+
+Two new groups after `expr`: `geo` (perimeter, area, area-shape, side) and `neg` (neg-line, neg-temp, neg-coords,
+neg-ops). Topics are in `core/topics/geometry.js` and `core/topics/negatives.js`; walks past zero are in `walk.js`.
+
+- **Signed answers.** Every `neg` topic answers `{ kind: 'number', value, signed: true }`; `value` may be negative.
+  The keypad shows a '−' key for it that toggles the sign of the typed number. `checkAnswer` accepts a leading '−'
+  (U+2212) or '-' only when `signed` is set (`'−4'` and `'-4'` both count for −4).
+- **Negative numbers in tokens.** Written with '−' (U+2212) and no space: `'−4'`. After a sign a negative number is
+  in brackets inside one num token: `'(−3)'` in `−4 + (−3)` and `5 − (−2)`. `'− 5'` with a space is still a term's own sign.
+- **Letters.** Formulas use role `x` tokens with the letter as text: `P = ?`, `S = 3 × 5`, `x = ?`, `y = −2`.
+- **Degrees.** '°' only appears in the prompt and the `say` lines; tokens hold plain numbers.
+- **Walks past zero.** neg-line, neg-temp, the neg-coords walker and neg-ops split a walk that crosses 0 at 0:
+  `3 − 7 = ?` → `3 − 3 − 4 = ?` → `0 − 4 = ?` → `0 − 4 = −4`. neg-ops first rewrites a bracketed negative
+  (`5 − (−2)` → `5 + 2`, "минус на минус даёт плюс"), so it has up to 5 steps.
+- **Starts.** A neg-line or neg-ops walk never starts at 0 (`0 − 7` has no walk to explain).
+
+New VizSpec types:
+
+| type | fields | meaning |
+| --- | --- | --- |
+| `shape` | `rects: [{ x, y, w, h, tint }], show: 'area' \| 'perimeter', labels: true, fill?, trace?, ask?` | figure on a unit grid |
+| `line` | `min, max, marker, hops: [{ from, to, tint }], zero: true` | number line with a marker |
+| `thermo` | `min, max, value, from?` | thermometer |
+| `coords` | `range: 5, points: [{ x, y, tint, label? }], walker?: { x, y }, path?: [[x, y], …]` | coordinate grid −range..range |
+
+- **shape.** Rects are in grid cells, `x, y` the lower-left corner, y up; they never overlap. L-shapes are two rects
+  tinted `a` and `b`. `labels` writes each rect's width under it and height beside it. `fill` is how many cells are
+  coloured so far, row by row from the bottom, rect after rect. `trace` (0..1) is how much of the outer border a
+  marker has walked. `ask: 'w' | 'h'` labels that side of the first rect '?' (the missing-side topic). Area figures
+  hold at most 100 cells; perimeter figures go up to 12 × 12. Payoff: area fills the grid, perimeter walks the
+  border counting units.
+- **line.** Whole numbers from `min` to `max` (always below and above 0), 0 marked. `hops` is the whole walk so far,
+  chained (`hops[i].from === hops[i − 1].to`), and `marker` stands where it ends; the problem's own spec has no hops.
+  Morph: the marker hops along the hops the new spec adds.
+- **thermo.** The liquid stands at `value`; with `from`, a morph or show animates it from `from` to `value`.
+  The scale is −20..20.
+- **coords.** `path` is the whole walk so far, axis-aligned, and `walker` stands at its end; a morph walks the
+  walker along the new part. The chest problems show the chest as `points[0]` (tint `a`) with no walker at first.
+
+How the pictures draw these specs (`core/viz/area.js`, `number-line.js`, `thermometer.js`, `coords.js`):
+
+- **Colours of sign.** On the line, the coordinate axes and the thermometer scale, the part below zero is cool
+  (blue) and the part above zero warm (orange/red); numbers are written in the same colours, 0 in ink and bigger.
+  Negative numbers use the real minus sign '−'.
+- **shape.** Each cell is a `kit.tile`; empty cells are `tile('dim')`. Area: cells fill rect after rect, row by row
+  from the bottom, and each finished row writes the running total on its last cell (5, 10, 12, 14…). Perimeter:
+  every outline side has its length outside it (with `ask`, the rect's width and height instead, as in area);
+  a `kit.marker` walks the outline from the lowest-left corner, anticlockwise, one unit at a time, and each
+  side's end writes the running total. Payoff: fills (or walks) whatever is left, then the `ask` side's '?' turns
+  into its number. A morph needs the same rects, `show` and `labels`, and `fill` / `trace` that only grow.
+- **line.** Every whole number has a tick. The marker, the hop ends and 0 always get their numbers (a second row
+  takes them when they crowd); the other numbers are every 1, 2 or 5, whichever keeps them readable when a phone
+  shrinks a long line, so keep `max − min` at 20 or less (10 reads best). Each hop is an arc with its size on top
+  (+5, −3), in its tint. Payoff: the explanation's line pictures replay; a problem with no line steps hops from
+  `marker` to the answer in `good`.
+- **thermo.** A pointer beside the tube reads the level (−3°). With `from`, a faded pointer stays at `from`, the
+  liquid pours to `value` with the readout counting each degree, and a bracket writes the change (+7°). The liquid
+  is blue up to 0° and red above it.
+- **coords.** The floor is `tile('dim')` cells; points are `kit.unit(tint)` at grid crossings with their `label`
+  beside them. The walker (`kit.marker`) steps one cell at a time, x first then y, lighting the path's dots, and
+  each straight leg writes its length (+3, −2). Payoff: every point (up to 3) writes its coordinates as (3; −2).
+  A morph to a spec with a walker, when there was none, brings it in at the path's start and walks the path.
+
+Kit additions (optional; the default kit has them, and a world kit's `material(role)` falls back to the default for
+roles it does not know):
+
+```js
+{
+  tile(tint)   -> Object3D   // one grid cell, about 0.92 x 0.92, thin (about 0.2) along z, centred (area and coords floors)
+  marker()     -> Object3D   // the hopper / walker; its origin is the point it stands on, about 1.3 tall up +y
+  material('glass')          // the thermometer tube and bulb
+}
+```

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { joint, approach, approachAngle } from './shapes.js';
 
 // The explorer kid: orange hoodie, goggles up on the forehead, a little green backpack.
-const C = {
+export const C = {
   skin: 0xf5c49c, blush: 0xf28c8c, hair: 0x7a4524, hairDark: 0x5e331a,
   hoodie: 0xf2782f, hoodieDark: 0xd35d1c, hoodieLight: 0xffa057, white: 0xffffff,
   pants: 0x3b5a9a, shoes: 0x4a2f1f, sole: 0xe8e0d0,
