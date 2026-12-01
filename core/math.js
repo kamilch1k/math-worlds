@@ -6,6 +6,7 @@ import { EQUATION_TOPICS } from './topics/equations.js';
 import { EXPRESSION_TOPICS } from './topics/expressions.js';
 import { GEOMETRY_TOPICS } from './topics/geometry.js';
 import { NEGATIVE_TOPICS } from './topics/negatives.js';
+import { tableTopic } from './topics/tables.js';
 
 export const GROUPS = [
   { id: 'count', sign: '+', name: { ru: 'Сложение и вычитание', en: 'Adding & taking away' } },
@@ -23,15 +24,16 @@ export const TOPICS = [
 ];
 
 export function topicById(id) {
-  return TOPICS.find((topic) => topic.id === id) ?? TOPICS[0];
+  return TOPICS.find((topic) => topic.id === id) ?? tableTopic(id) ?? TOPICS[0];
 }
 
 // Never gives the same example twice in a row ('?/?' pictures differ only in their answer).
-export function makeProblem(topicId, previous) {
+// index counts the examples of the round, for topics that go in order (learning a table).
+export function makeProblem(topicId, previous, index = 0) {
   const topic = topicById(topicId);
   let next;
   do {
-    next = { topic: topic.id, ...topic.make() };
+    next = { topic: topic.id, ...topic.make(index) };
   } while (previous && next.text === previous.text && next.full === previous.full);
   return next;
 }

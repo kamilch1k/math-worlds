@@ -134,7 +134,7 @@ export const ARITH_TOPICS = [
   { id: 'add100', group: 'count', sign: '+', name: { ru: 'Сложение до 100', en: 'Adding to 100' }, make: () => addWithin(BIG_MAX, true) },
   { id: 'sub100', group: 'count', sign: '−', name: { ru: 'Вычитание до 100', en: 'Taking away to 100' }, make: () => subWithin(BIG_MAX, true) },
   { id: 'missing', group: 'count', sign: '?', name: { ru: 'Найди число', en: 'Missing number' }, make: missing },
-  { id: 'times', group: 'muldiv', sign: '×', name: { ru: 'Таблица умножения', en: 'Times tables' }, make: times },
+  { id: 'times', group: 'muldiv', sign: '×', name: { ru: 'Умножение вперемешку', en: 'Times, mixed' }, make: times },
   { id: 'divide', group: 'muldiv', sign: '÷', name: { ru: 'Деление', en: 'Dividing' }, make: divide },
   { id: 'mix', group: 'muldiv', sign: '±', name: { ru: 'Всё вперемешку', en: 'Mixed' }, make: () => pick([addCrossTen, subCrossTen, times, divide])() },
 ];

@@ -1,4 +1,4 @@
-import { makeProblem, checkAnswer } from './math.js';
+import { makeProblem, checkAnswer, topicById } from './math.js';
 import { load, save } from './store.js';
 
 export const ROUND_SECONDS = 90;
@@ -15,6 +15,10 @@ export function bestScore(topicId) {
 export class Round {
   constructor(topicId) {
     this.topicId = topicId;
+    // Learning a table has a fixed number of examples and no clock.
+    this.tasks = topicById(topicId).tasks ?? null;
+    this.timed = !this.tasks;
+    this.index = 0;
     this.timeLeft = ROUND_SECONDS;
     this.solved = 0;
     this.score = 0;
@@ -27,13 +31,18 @@ export class Round {
     this.problem = makeProblem(topicId);
   }
 
-  // Returns true on the frame the time runs out.
+  // Returns true on the frame the round ends: time ran out, or the last example is done.
   tick(dt) {
     if (this.over || this.paused) return false;
-    this.timeLeft = Math.max(0, this.timeLeft - dt);
-    if (this.timeLeft > 0) return false;
+    if (this.timed) this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (this.timed ? this.timeLeft > 0 : this.index < this.tasks) return false;
     this.over = true;
     return true;
+  }
+
+  // 1 at the start, 0 at the end: what the bar on the play card shows.
+  remaining() {
+    return this.timed ? this.timeLeft / ROUND_SECONDS : 1 - this.index / this.tasks;
   }
 
   answer(value) {
@@ -64,7 +73,8 @@ export class Round {
 
   next() {
     this.tries = 0;
-    this.problem = makeProblem(this.topicId, this.problem);
+    this.index += 1;
+    this.problem = makeProblem(this.topicId, this.problem, this.index);
   }
 
   // Saves the score if it beats the topic record; returns whether it did.

@@ -26,6 +26,10 @@ const STRINGS = {
     howTitle: 'Как решать',
     replay: 'Ещё раз',
     gotIt: 'Понятно!',
+    tablesTitle: 'Таблица умножения: выбери числа',
+    learn: 'Учить',
+    learnOne: 'Учить: выбери одно число',
+    practice: 'Тренировать',
     yes: ['Верно!', 'Отлично!', 'Супер!', 'Класс!', 'Так держать!', 'Молодец!'],
   },
   en: {
@@ -53,6 +57,10 @@ const STRINGS = {
     howTitle: 'How to solve it',
     replay: 'Replay',
     gotIt: 'Got it!',
+    tablesTitle: 'Times tables: pick numbers',
+    learn: 'Learn',
+    learnOne: 'Learn: pick one number',
+    practice: 'Practise',
     yes: ['Right!', 'Great!', 'Super!', 'Awesome!', 'Keep going!', 'Nice!'],
   },
 };

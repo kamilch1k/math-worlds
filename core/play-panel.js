@@ -1,6 +1,5 @@
 import { el, button, replayClass } from './dom.js';
 import { t, local } from './i18n.js';
-import { ROUND_SECONDS } from './round.js';
 import { sfx } from './sound.js';
 import { renderTokens, tokenLine, fitLine } from './tokens.js';
 
@@ -144,9 +143,11 @@ export function createPlayPanel({ onAnswer, onHelp }) {
       renderValue();
     },
     setStats(round) {
-      timeFill.style.transform = `scaleX(${round.timeLeft / ROUND_SECONDS})`;
-      timeBar.classList.toggle('low', round.timeLeft < LOW_TIME);
-      score.textContent = `${t('score')}: ${round.score}`;
+      timeFill.style.transform = `scaleX(${round.remaining()})`;
+      timeBar.classList.toggle('low', round.timed && round.timeLeft < LOW_TIME);
+      timeBar.classList.toggle('steps', !round.timed);
+      const progress = round.timed ? '' : `${Math.min(round.index + 1, round.tasks)} / ${round.tasks} · `;
+      score.textContent = `${progress}${t('score')}: ${round.score}`;
       streak.textContent = round.streak > 1 ? `${t('streak')} ×${round.streak}` : '';
     },
     showCorrect(result) {

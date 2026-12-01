@@ -3,8 +3,10 @@ import { t, local } from './i18n.js';
 import { GROUPS, TOPICS, topicById } from './math.js';
 import { bestScore } from './round.js';
 import { load, save } from './store.js';
+import { createTablePicker } from './table-picker.js';
 
 const LETTER = /^[a-z]$/;
+const TABLES_GROUP = 'muldiv';
 const groupOf = (topicId) => GROUPS.find((group) => group.id === topicById(topicId).group) ?? GROUPS[0];
 const topicsOf = (group) => TOPICS.filter((topic) => topic.group === group.id);
 
@@ -17,7 +19,9 @@ export function createMenu(meta, onStart) {
   tabs.setAttribute('role', 'tablist');
   const groupName = el('h2', 'group-name');
   const grid = el('div', 'topics');
-  root.append(title, subtitle, tabs, groupName, grid);
+  // The times-tables picker sits under the topics of the × tab.
+  const tables = createTablePicker(onStart);
+  root.append(title, subtitle, tabs, groupName, tables.root, grid);
 
   let lastTopic = topicById(load('lastTopic', TOPICS[0].id)).id;
   let activeGroup = GROUPS.find((group) => group.id === load('menuTab', null)) ?? groupOf(lastTopic);
@@ -59,6 +63,8 @@ export function createMenu(meta, onStart) {
     });
     groupName.textContent = local(activeGroup.name);
     grid.replaceChildren(...topicsOf(activeGroup).map(topicButton));
+    tables.root.hidden = activeGroup.id !== TABLES_GROUP;
+    tables.render();
   }
 
   window.addEventListener('langchange', render);

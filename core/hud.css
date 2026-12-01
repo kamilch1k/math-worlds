@@ -171,6 +171,26 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .topic-name { font-weight: 700; font-size: 14px; line-height: 1.15; }
 .topic-best { font-size: 12px; color: var(--muted); }
 
+/* Times tables picker (× tab) */
+.table-picker { display: grid; gap: 10px; margin-bottom: 14px; padding: 12px; border-radius: 18px; background: rgba(0, 0, 0, 0.05); }
+.table-title { margin: 0; font-size: 14px; color: var(--muted); }
+.table-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.table-chip {
+  height: 44px;
+  border-radius: 14px;
+  background: var(--key);
+  color: var(--key-ink);
+  font-size: 18px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--key-shade);
+}
+.table-chip.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 0 var(--accent-shade); }
+.table-chip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--key-shade); }
+.table-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.table-actions button { padding: 12px 8px; font-size: 16px; }
+.table-actions button:disabled { opacity: 0.45; cursor: default; }
+.time-bar.steps .time-fill { background: var(--accent); }
+
 /* Play card */
 .play { position: relative; display: flex; flex-direction: column; gap: 10px; }
 .time-bar { height: 12px; border-radius: 99px; background: rgba(0, 0, 0, 0.1); overflow: hidden; }
