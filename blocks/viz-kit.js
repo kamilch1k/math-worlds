@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { STEP, TEN } from '../core/viz/group-layout.js';
 import { tileTexture } from './atlas.js';
 import { sliceMesh, kidMarker } from './viz-kit-shapes.js';
+import { scaleHooks } from './viz-kit-scale.js';
 
 // Each tint is its own block from the island's atlas: gold, crystal, amethyst, emerald, and snow for empty.
 const BLOCKS = {
@@ -50,7 +51,6 @@ const roleMaterials = {
   pan: new THREE.MeshStandardMaterial({ color: '#f4e2bb', roughness: 0.85 }),
   stand: new THREE.MeshStandardMaterial({ color: '#8f9095', roughness: 0.85 }),
   plate: new THREE.MeshBasicMaterial({ color: '#fff7e8', transparent: true, opacity: 0.86 }),
-  glass: new THREE.MeshStandardMaterial({ color: '#e6fbff', roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false }),
 };
 
 // A kit piece leaning back by TILT inside a holder, since core places and moves the holder.
@@ -94,4 +94,5 @@ export const vizKit = {
   material(role) {
     return roleMaterials[role];
   },
+  ...scaleHooks,
 };

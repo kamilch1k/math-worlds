@@ -2,6 +2,7 @@
 // Answers are recomputed independently by parsing each line's text and evaluating it exactly.
 import { GROUPS, TOPICS, topicById, makeProblem, checkAnswer } from '../core/math.js';
 import { checkVizSpec, cellCount } from './viz-spec-checks.mjs';
+import { TABLE_NUMBERS, LEARN_TASKS } from '../core/topics/tables.js';
 
 const RUNS = 300;
 const MIN_STEPS = 2;
@@ -225,20 +226,38 @@ function checkProblem(topic, problem) {
 
 check(new Set(TOPICS.map((t) => t.id)).size === TOPICS.length, 'topic ids repeat', {});
 for (const id of LEGACY_IDS) check(topicById(id).id === id, `legacy topic ${id} missing`, {});
-for (const topic of TOPICS) {
+// Times tables live outside TOPICS: one learn topic per number and practice sets of any numbers.
+const TABLE_IDS = [...TABLE_NUMBERS.map((n) => `learn-${n}`), ...TABLE_NUMBERS.map((n) => `table-${n}`), 'table-2-3-7', 'table-1-10'];
+for (const id of ['learn-0', 'learn-11', 'table-', 'table-3-12']) check(topicById(id).id !== id, `bad table id ${id} accepted`, {});
+
+function runTopic(topic) {
   check(GROUPS.some((g) => g.id === topic.group), 'topic group missing', { id: topic.id });
   check(Boolean(topic.sign && topic.name.ru && topic.name.en), 'topic sign or name', { id: topic.id });
   let previous;
   for (let run = 0; run < RUNS; run += 1) {
-    const problem = makeProblem(topic.id, previous);
+    // A learning round restarts after its last task, so the index wraps like a new round.
+    const index = topic.tasks ? run % topic.tasks : run;
+    if (topic.tasks && index === 0) previous = undefined;
+    const problem = makeProblem(topic.id, previous, index);
     check(!previous || problem.text !== previous.text || problem.full !== previous.full, 'same problem twice in a row', { id: topic.id });
     checkProblem(topic, problem);
     previous = problem;
   }
 }
 
+function checkLearnOrder(n) {
+  const factors = Array.from({ length: LEARN_TASKS }, (_, index) => makeProblem(`learn-${n}`, undefined, index).answer.value / n);
+  const inOrder = factors.slice(0, LEARN_TASKS / 2).every((k, i) => k === i + 1);
+  const second = [...factors.slice(LEARN_TASKS / 2)].sort((a, b) => a - b);
+  check(inOrder && second.every((k, i) => k === i + 1), 'learning is not 1..10 in order, then 1..10 shuffled', { n, factors });
+}
+
+for (const topic of TOPICS) runTopic(topic);
+for (const id of TABLE_IDS) runTopic(topicById(id));
+TABLE_NUMBERS.forEach(checkLearnOrder);
+
 if (failures.length) {
   console.log(`FAIL (${failures.length}${failures.length === 40 ? '+' : ''})\n${failures.join('\n')}`);
   process.exit(1);
 }
-console.log(`ok: ${TOPICS.length} topics × ${RUNS} problems in ${GROUPS.length} groups`);
+console.log(`ok: ${TOPICS.length} topics and ${TABLE_IDS.length} times-table topics × ${RUNS} problems in ${GROUPS.length} groups`);

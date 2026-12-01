@@ -210,3 +210,47 @@ roles it does not know):
   material('glass')          // the thermometer tube and bulb
 }
 ```
+
+## Extensions (core v4: world bodies for the scale pictures)
+
+The number line, the coordinate axes and the thermometer can now be built from a world's own pieces. Every hook is
+optional; a kit without it (the default kit) keeps the plain look above. Core still places everything and draws the
+numbers, hops, path, readouts and labels on top.
+
+```js
+{
+  lineCell(n, sign)  -> Object3D  // one piece of the number line for whole number n; sign is −1, 0 or 1
+  lineLayout: 'horizontal' | 'vertical'   // default 'horizontal'
+  axisCell(axis, sign) -> Object3D  // one cell of a coordinate axis; axis 'x' | 'y', sign −1 | 1 (0 for the origin)
+  origin()           -> Object3D  // the cell at (0; 0); default axisCell('x', 0)
+  thermometer(size)  -> Object3D  // the thermometer's card, tube and bulb
+}
+```
+
+- **lineCell.** About 0.92 x 0.92, centred, any depth up to about 1. Core sets one per whole number from `min` to
+  `max`, centred on n, its top edge on the line (a vertical line: its right edge), never turned. With cells there
+  is no axis bar, arrow or tick: the row of cells is the line, and sign 0 is the marked cell at 0 (Cube Isle: snow
+  below 0, a marked block at 0, sand above). Numbers move out past the cells.
+- **lineLayout 'vertical'.** The line stands up with 0 in the middle and the negatives down (a depth gauge with the
+  surface at 0). Numbers are written to its left, hops arc out to the right with their size beside the arc, the
+  marker stands upright with its origin on its number, and the answer sits over the top end. A vertical line is
+  short on wide screens, so keep its `max − min` near 10.
+- **axisCell / origin.** Same size as a `tile` (0.92 x 0.92, about 0.2 thick along z), laid one tile thickness
+  over the floor at every whole number of both axes, centred on the lattice point. With cells there are no axis
+  bars, arrows or ticks; the axis numbers move out past the cells, the 0 is written on the origin cell, and the
+  letters x and y sit past the plus ends.
+- **thermometer(size).** `size` is `{ top, bulbY, tubeRadius, bulbRadius, board: { minX, maxX, minY, maxY } }` in
+  picture units: the tube runs up the y axis (x = 0) from the bulb centre `bulbY` to `top`, and the board is the
+  card behind it. Core places the object at the picture origin and never moves it, so build in those numbers. Keep
+  the tube and bulb see-through (or open at the front) so the liquid shows, and keep the card behind z = −0.45 so
+  the cold / warm bands, ticks and numbers stay in front of it. Core still draws the liquid, bands, scale,
+  readout and change bracket.
+
+Fixes:
+
+- **Coords.** A point the walker stands on floats up over the walker's head (and settles back when it walks on),
+  so both stay in sight. Points and the walker grow on small trays (a phone) to at least about 20 and 30 pixels,
+  up to 1.8 times their size. The tray tells a picture its scale through an optional `picture.resize(pxPerUnit)`.
+- **Fractions.** frac-add and frac-add-diff sums that fill a whole get one more step, `3/7 + 4/7 = 7/7 = 1`
+  (a second `eq` token `eq2` and a num `w`), so a step may now hold two `=` signs; crossing is still measured
+  against the first. (frac-sub never ends on a whole: its answer is below 1.)

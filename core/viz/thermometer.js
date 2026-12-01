@@ -55,14 +55,8 @@ export class ThermoPicture extends ScalePicture {
     this.extras = [];
     const top = this.levelY(max) + TUBE.top;
     const bottom = BULB.y - BULB.radius;
-    const board = this.add(new Mesh(boardGeometry, this.kit.material('pan')), BOARD.z);
-    board.scale.set(RIGHT_EDGE - BOARD.left, top - bottom + 2 * BOARD.pad, 1);
-    board.position.set((BOARD.left + RIGHT_EDGE) / 2, (top + bottom) / 2, BOARD.z);
-    const tube = this.add(new Mesh(tubeGeometry, this.kit.material('glass')));
-    tube.scale.y = top - BULB.y;
-    tube.position.y = (top + BULB.y) / 2;
-    const bulb = this.add(new Mesh(bulbGeometry, this.kit.material('glass')));
-    bulb.position.y = BULB.y;
+    const card = { minX: BOARD.left, maxX: RIGHT_EDGE, minY: bottom - BOARD.pad, maxY: top + BOARD.pad };
+    const body = this.buildBody(top, card);
     const bulbLiquid = this.add(new Mesh(bulbLiquidGeometry, this.liquidMaterial));
     bulbLiquid.position.y = BULB.y;
     this.column = this.add(new Mesh(liquidGeometry, this.liquidMaterial));
@@ -71,9 +65,26 @@ export class ThermoPicture extends ScalePicture {
     this.readout.add(this.pointer(INK));
     this.readoutText = null;
     this.setLevel(this.spec.from ?? this.spec.value);
-    this.setBounds({ minX: BOARD.left, maxX: RIGHT_EDGE, minY: bottom - BOARD.pad, maxY: top + BOARD.pad });
+    this.setBounds(card);
     if (this.spec.from !== undefined) after(this.tweens, SHOW_POUR_DELAY, () => this.apply(this.spec, 1));
-    return [board, tube, bulb, bulbLiquid, this.column, this.readout, ...this.buildZones(), ...this.buildScale()];
+    return [...body, bulbLiquid, this.column, this.readout, ...this.buildZones(), ...this.buildScale()];
+  }
+
+  // The card, tube and bulb: the world kit's kit.thermometer(size) when it has one, else plain glass on a card.
+  buildBody(top, card) {
+    if (this.kit.thermometer) {
+      const size = { top, bulbY: BULB.y, tubeRadius: TUBE.radius, bulbRadius: BULB.radius, board: card };
+      return [this.add(this.kit.thermometer(size), 0)];
+    }
+    const board = this.add(new Mesh(boardGeometry, this.kit.material('pan')), BOARD.z);
+    board.scale.set(card.maxX - card.minX, card.maxY - card.minY, 1);
+    board.position.set((card.minX + card.maxX) / 2, (card.minY + card.maxY) / 2, BOARD.z);
+    const tube = this.add(new Mesh(tubeGeometry, this.kit.material('glass')));
+    tube.scale.y = top - BULB.y;
+    tube.position.y = (top + BULB.y) / 2;
+    const bulb = this.add(new Mesh(bulbGeometry, this.kit.material('glass')));
+    bulb.position.y = BULB.y;
+    return [board, tube, bulb];
   }
 
   levelY(n) {

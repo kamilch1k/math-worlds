@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { createStage } from '../../core/stage.js';
 import { createViz } from '../../core/viz/viz.js';
 import { TOPICS, makeProblem } from '../../core/math.js';
+import { hookKit } from './hook-kit.js';
 
 const WIDE_SCREEN = 860;
 const SAFE_GAP = 24;
@@ -93,7 +94,8 @@ stage.scene.add(ground);
 stage.camera.position.set(0, 9, 22);
 stage.camera.lookAt(0, 0, 0);
 
-const viz = createViz(stage);
+const hooks = new URLSearchParams(location.search).get('hooks');
+const viz = createViz(stage, hooks === null ? undefined : hookKit(hooks || 'horizontal'));
 const hud = document.querySelector('.fake-hud');
 const now = hud.querySelector('.now');
 let queue = [];

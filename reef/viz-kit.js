@@ -5,6 +5,7 @@ import { canvasTexture, rng } from './util.js';
 import {
   fishUnitGeometry, schoolGeometry, markerGeometry, dollarSlice, coralPiece, emptyPiece, clamGeometry, MARK_SPOT,
 } from './viz-kit-shapes.js';
+import { lineCellGeometry, axisCellGeometry, originGeometry, thermoBodyGeometry, thermoGlassGeometry } from './viz-kit-scales.js';
 
 // Reef colours: coral, sea blue, clam violet, sea green, and pale sand for "empty".
 const TINTS = {
@@ -57,7 +58,10 @@ const markGeometry = new THREE.PlaneGeometry((MARK.height * markTexture.image.wi
 
 const mesh = (geometry) => new THREE.Mesh(geometry, painted);
 
-/** Deep Reef pictures: fish, a school of ten on kelp, sand dollar and coral bar fractions, a closed clam, sand tiles, a banded fish marker. */
+/**
+ * Deep Reef pictures: fish, a school of ten on kelp, sand dollar and coral bar fractions, a closed clam,
+ * sand tiles, a banded fish marker, a standing depth gauge, rope axes and a diver's brass thermometer.
+ */
 export const reefVizKit = {
   tints: TINTS,
   unit(tint) {
@@ -88,5 +92,20 @@ export const reefVizKit = {
   },
   material(role) {
     return roles[role];
+  },
+  lineLayout: 'vertical',
+  lineCell(n) {
+    return mesh(lineCellGeometry(n));
+  },
+  axisCell(axis, sign) {
+    return mesh(axisCellGeometry(axis, sign));
+  },
+  origin() {
+    return mesh(originGeometry());
+  },
+  thermometer(size) {
+    const body = new THREE.Group();
+    body.add(mesh(thermoBodyGeometry(size)), new THREE.Mesh(thermoGlassGeometry(size), roles.glass));
+    return body;
   },
 };

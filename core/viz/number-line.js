@@ -1,14 +1,12 @@
 import { Curve, Vector3, Mesh, TubeGeometry } from 'three';
 import { answerText, POP, tick } from './picture.js';
-import { ScalePicture, INK, inkOf, changeText } from './scale-picture.js';
+import { ScalePicture, INK, inkOf, changeText, textWidth } from './scale-picture.js';
 import { numberLayout, numberEntries } from './line-numbers.js';
+import { lineFrame, buildLineBody, LINE_TOP, OVERHANG } from './line-body.js';
 import { colourMaterial } from './kit-helpers.js';
 import { moveTo, popIn, pulse, after, ease } from './tween.js';
 
 // One whole number is one world unit along the line.
-const OVERHANG = 0.6;
-const LINE_TOP = 0.07;
-const TICK = { minor: 0.32, major: 0.5, zero: 0.95, thickness: 0.07, zeroThickness: 0.13 };
 const NUMBER_GAP = 0.35;
 const ARC = { perUnit: 0.38, min: 0.9, max: 2.6, radius: 0.07, segments: 48, radial: 8, head: 0.32 };
 // A line is wide and short, so it shrinks most on a phone; hop sizes, the marker and the answer
@@ -29,15 +27,16 @@ const sameHop = (a, b) => a.from === b.from && a.to === b.to && a.tint === b.tin
 
 // The jump of one hop: a half sine wave from `from` to `to`, standing on the line.
 class HopCurve extends Curve {
-  constructor(hop, low) {
+  constructor(hop, low, frame) {
     super();
     this.hop = hop;
+    this.frame = frame;
     this.height = arcHeight(hop, low);
   }
 
   getPoint(t, target = new Vector3()) {
     const { from, to } = this.hop;
-    return target.set(from + (to - from) * t, LINE_TOP + this.height * Math.sin(Math.PI * t), 0);
+    return this.frame.at(from + (to - from) * t, LINE_TOP + this.height * Math.sin(Math.PI * t), target);
   }
 }
 
@@ -67,56 +66,55 @@ function movesBetween(marker, fromHops, spec) {
 const moveTime = (move) => (move.hop ? hopTime(move.hop) : SLIDE.time);
 
 /**
- * A number line: negative side cool, positive warm, zero marked; a marker (kit.marker) stands on
- * `marker` and every hop is an arc with its size on top. Morphs jump the new hops; a payoff with
- * no explanation pictures jumps from the marker to the answer.
+ * A number line (kit.lineLayout: horizontal, or vertical with the negatives down): an axis with
+ * its negative side cool, positive warm and zero marked, or the kit's line cells; a marker
+ * (kit.marker) stands on `marker` and every hop is an arc with its size on top. Morphs jump the
+ * new hops; a payoff with no explanation pictures jumps from the marker to the answer.
  */
 export class LinePicture extends ScalePicture {
   build() {
     const { min, max } = this.spec;
-    this.layout = numberLayout(min, max);
-    this.step = this.layout.step;
+    this.frame = lineFrame(this.kit.lineLayout);
+    this.layout = numberLayout(min, max, this.frame.vertical);
     this.numberSize = this.layout.size;
     this.hopSize = this.numberSize * HOP_LABEL.grow;
     this.totalSize = this.numberSize * TOTAL_GROW;
     this.numbers = new Map();
-    const parts = [...this.signedAxis(min, max, (n) => ({ x: n, y: 0 }), OVERHANG), ...this.buildTicks()];
+    const body = buildLineBody(this, this.frame, this.layout.step);
+    this.numbersTop = -(body.depth + NUMBER_GAP);
     this.marker = this.add(this.kit.marker(), MARKER_Z);
     const markerScale = Math.max(MARKER_SCALE, this.numberSize * MARKER_GROW);
     this.marker.scale.setScalar(markerScale);
     this.arcLow = Math.max(ARC.min, MARKER_HEIGHT * markerScale);
-    this.marker.position.set(this.spec.marker, LINE_TOP, MARKER_Z);
+    this.frame.at(this.spec.marker, LINE_TOP, this.marker.position).z = MARKER_Z;
     this.markerAt = this.spec.marker;
     this.hops = (this.spec.hops ?? []).map((hop) => this.makeHop(hop, true));
     this.syncNumbers(this.spec);
-    const top = LINE_TOP + Math.max(ARC.max, this.arcLow) + HOP_LABEL.gap + this.hopSize / 2 + this.totalSize;
-    const bottom = -(TICK.zero / 2 + NUMBER_GAP + this.numberSize * (this.layout.rows - 1 + this.layout.zeroGrow));
-    this.setBounds({ minX: min - OVERHANG - this.numberSize, maxX: max + OVERHANG * 2 + this.numberSize / 2, minY: bottom, maxY: top });
-    return [...parts, this.marker, ...this.hops.flatMap((item) => [item.tube, item.head])];
+    this.setBounds(this.lineBounds());
+    return [...body.parts, this.marker, ...this.hops.flatMap((item) => [item.tube, item.head])];
   }
 
-  // Every whole number gets a tick (every step / 5 on long lines); labelled ones are longer, zero longest.
-  buildTicks() {
-    const { min, max, zero = true } = this.spec;
-    const every = this.step <= 2 ? 1 : this.step / 5;
-    const ink = colourMaterial(INK);
-    const ticks = [];
-    for (let n = Math.ceil(min / every) * every; n <= max; n += every) {
-      const isZero = zero && n === 0;
-      const length = isZero ? TICK.zero : n % this.step === 0 ? TICK.major : TICK.minor;
-      ticks.push(this.bar(ink, n, -length / 2, n, length / 2, isZero ? TICK.zeroThickness : TICK.thickness));
+  // Room for the numbers, the arcs with their sizes, and the answer (over the arcs, or over a vertical line's top).
+  lineBounds() {
+    const { min, max } = this.spec;
+    const arcs = LINE_TOP + Math.max(ARC.max, this.arcLow) + HOP_LABEL.gap;
+    const numbers = this.numbersTop - this.layout.reach;
+    if (this.frame.vertical) {
+      const hopWidth = textWidth(changeText(max - min)) * this.hopSize;
+      return { minX: numbers, maxX: arcs + hopWidth, minY: min - OVERHANG, maxY: max + OVERHANG * 2 + this.totalSize };
     }
-    return ticks;
+    const top = arcs + this.hopSize / 2 + this.totalSize;
+    return { minX: min - OVERHANG - this.numberSize, maxX: max + OVERHANG * 2 + this.numberSize / 2, minY: numbers, maxY: top };
   }
 
-  // Numbers under the line (see line-numbers.js); they change as hops add new ends.
+  // Numbers beside the line (see line-numbers.js); they change as hops add new ends.
   syncNumbers(spec, delay = 0) {
-    this.syncLabels(this.numbers, numberEntries(spec, this.layout, -(TICK.zero / 2 + NUMBER_GAP)), delay);
+    this.syncLabels(this.numbers, numberEntries(spec, this.layout, this.numbersTop), delay);
   }
 
   // A hop's arc, its arrowhead and its size label; drawn at once or left to grow (drawn = false).
   makeHop(hop, drawn) {
-    const curve = new HopCurve(hop, this.arcLow);
+    const curve = new HopCurve(hop, this.arcLow, this.frame);
     const colour = this.kit.tints[hop.tint] ?? hop.tint ?? INK;
     const geometry = new TubeGeometry(curve, ARC.segments, ARC.radius, ARC.radial, false);
     const tube = this.add(new Mesh(geometry, colourMaterial(colour)));
@@ -125,7 +123,8 @@ export class LinePicture extends ScalePicture {
     const head = this.arrow(colourMaterial(colour), end.x, end.y, Math.atan2(tangent.y, tangent.x), ARC.head);
     const item = { hop, tube, head, label: null };
     const showLabel = () => {
-      item.label = this.label(changeText(hop.to - hop.from), inkOf(colour), (hop.from + hop.to) / 2, LINE_TOP + curve.height + HOP_LABEL.gap, this.hopSize);
+      const at = this.frame.at((hop.from + hop.to) / 2, LINE_TOP + curve.height + HOP_LABEL.gap);
+      item.label = this.alignedLabel(changeText(hop.to - hop.from), inkOf(colour), at.x, at.y, this.hopSize, this.frame.hopAlign);
     };
     if (drawn) showLabel();
     else {
@@ -139,7 +138,7 @@ export class LinePicture extends ScalePicture {
   // The marker rides the arc while it draws; returns when it lands.
   jump(hop, delay, speed) {
     const item = this.makeHop(hop, false);
-    const curve = new HopCurve(hop, this.arcLow);
+    const curve = new HopCurve(hop, this.arcLow, this.frame);
     const perSegment = ARC.radial * 6;
     const point = new Vector3();
     this.tweens.add(this.marker, 'position', hopTime(hop) / speed, (k) => {
@@ -165,7 +164,8 @@ export class LinePicture extends ScalePicture {
   }
 
   slide(to, delay, speed) {
-    moveTo(this.tweens, this.marker, to, LINE_TOP, MARKER_Z, SLIDE.time / speed, { delay, arc: SLIDE.arc });
+    const spot = this.frame.at(to, LINE_TOP);
+    moveTo(this.tweens, this.marker, spot.x, spot.y, MARKER_Z, SLIDE.time / speed, { delay, arc: SLIDE.arc });
     return delay + SLIDE.time / speed;
   }
 

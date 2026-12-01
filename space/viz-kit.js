@@ -3,6 +3,7 @@ import { textTexture } from '../core/viz/kit-helpers.js';
 import {
   star, constellation, planetSkin, planetCuts, fuelCell, fuelCasing, crate, CRATE_FRONT, deckPanel, miniRocket,
 } from './viz-kit-shapes.js';
+import { lineCasing, linePad, axisNeon, originNeon, gaugeBody, gaugeGlow, gaugeGlass } from './viz-kit-scales.js';
 
 // Gold and sky-blue stars, a violet cargo crate, mint for "right"; dim is a pale lavender "empty".
 const TINTS = {
@@ -19,6 +20,10 @@ const MARK = { height: 0.62, outline: '#5626d0', lift: 0.012 };
 // A pale station-window panel: the core's numbers and lines are dark ink, so the tray stays light.
 const BACKDROP = { colour: '#ddd7fa', opacity: 0.9 };
 const ROLE_COLOURS = { beam: '#7d6ad6', stand: '#5b4aa8', pan: '#f6f3ff' };
+// Axis cells are darker steel deck panels than the lavender floor, so the axes stand out; the origin
+// panel is pale so core's dark 0 reads on it.
+const STEEL = '#6d73a8';
+const ORIGIN_PANEL = '#f3f0ff';
 
 const tinted = new Map();
 
@@ -34,6 +39,10 @@ function tintMaterial(tint) {
 }
 
 const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.05 });
+// Glowing parts (countdown pads, neon, lava) are unlit, so they keep their colour and bloom.
+const glowing = new THREE.MeshBasicMaterial({ vertexColors: true });
+const steel = new THREE.MeshStandardMaterial({ color: STEEL, vertexColors: true, roughness: 0.35, metalness: 0.15 });
+const originPanel = new THREE.MeshStandardMaterial({ color: ORIGIN_PANEL, vertexColors: true, roughness: 0.4 });
 const core = new THREE.MeshStandardMaterial({ color: PLANET_CORE, emissive: PLANET_CORE, emissiveIntensity: GLOW, vertexColors: true, roughness: 0.6 });
 
 const roles = {
@@ -59,7 +68,10 @@ function planetSlice(i, d, tint) {
   return group(skin, new THREE.Mesh(cuts, tint === 'dim' ? tintMaterial('dim') : core));
 }
 
-/** Star Hop pictures: glowing stars, constellations of ten, planet and fuel-gauge fractions, a cargo crate, deck panels, a mini rocket. */
+/**
+ * Star Hop pictures: glowing stars, constellations of ten, planet and fuel-gauge fractions, a cargo crate,
+ * deck panels, a mini rocket, a countdown ruler, neon axes on steel decks and a planet-temperature gauge.
+ */
 export const spaceVizKit = {
   tints: TINTS,
   unit(tint) {
@@ -85,5 +97,17 @@ export const spaceVizKit = {
   },
   material(role) {
     return roles[role];
+  },
+  lineCell(n, sign) {
+    return group(new THREE.Mesh(lineCasing(sign === 0), paint), new THREE.Mesh(linePad(n), glowing));
+  },
+  axisCell(axis, sign) {
+    return group(new THREE.Mesh(deckPanel(), steel), new THREE.Mesh(axisNeon(axis, sign), glowing));
+  },
+  origin() {
+    return group(new THREE.Mesh(deckPanel(), originPanel), new THREE.Mesh(originNeon(), glowing));
+  },
+  thermometer(size) {
+    return group(new THREE.Mesh(gaugeBody(size), paint), new THREE.Mesh(gaugeGlow(size), glowing), new THREE.Mesh(gaugeGlass(size), roles.glass));
   },
 };

@@ -39,13 +39,13 @@ const ROCKET = {
 
 const cache = new Map();
 
-function cached(key, make) {
+export function cached(key, make) {
   if (!cache.has(key)) cache.set(key, make());
   return cache.get(key);
 }
 
 // A copy of `geometry` with a colour on every vertex: one colour, or colour(x, y, z) per vertex.
-function painted(geometry, colour) {
+export function painted(geometry, colour) {
   const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
   for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
   const position = g.attributes.position;
@@ -60,9 +60,9 @@ function painted(geometry, colour) {
   return g;
 }
 
-const grey = (shade) => new THREE.Color(shade, shade, shade);
-const moved = (geometry, x, y, z) => geometry.clone().translate(x, y, z);
-const merged = (parts) => mergeGeometries(parts.map(([geometry, colour]) => painted(geometry, colour)));
+export const grey = (shade) => new THREE.Color(shade, shade, shade);
+export const moved = (geometry, x, y, z) => geometry.clone().translate(x, y, z);
+export const merged = (parts) => mergeGeometries(parts.map(([geometry, colour]) => painted(geometry, colour)));
 
 const starGeometry = () => cached('star', () => makeStarGeometry(STAR.outer, STAR.inner, STAR.depth));
 

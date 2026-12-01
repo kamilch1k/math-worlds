@@ -184,6 +184,8 @@ export function createTray(stage, kit) {
       const blend = Math.min(1, dt * FIT_RATE);
       for (let i = 0; i < entries.length; i++) {
         const entry = entries[i];
+        // Pictures with small pieces (coordinates) grow them when a picture unit takes few pixels.
+        entry.picture.resize?.(entry.fit / band.perPixel);
         entry.picture.update(dt);
         if (!entry.leaving) entry.fit += (fitFor(entry.picture) - entry.fit) * blend;
         place(entry);

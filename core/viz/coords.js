@@ -1,6 +1,7 @@
-import { CylinderGeometry, Mesh } from 'three';
+import { CylinderGeometry, Group, Mesh } from 'three';
 import { answerText, POP, tick } from './picture.js';
-import { ScalePicture, INK, FADED_INK, inkFor, inkOf, signedText, changeText, textWidth } from './scale-picture.js';
+import { ScalePicture, INK, FADED_INK, inkFor, inkOf, signedText, changeText } from './scale-picture.js';
+import { buildAxes } from './coords-axes.js';
 import { colourMaterial } from './kit-helpers.js';
 import { moveTo, popIn, pulse, after } from './tween.js';
 
@@ -9,20 +10,16 @@ const DEFAULT_RANGE = 5;
 const TILE_Z = -0.25;
 // Room past the last grid cell on the minus sides.
 const EDGE_PAD = 0.2;
-const OVERHANG = 0.4;
-const ARROW = 0.5;
-const TICK = { length: 0.3, thickness: 0.06 };
-// Axis numbers: the widest (−5) takes `fill` of a cell, up to `max`; y numbers end `gap` left of the axis.
-const NUMBER = { fill: 0.85, max: 1.05, offset: 0.5, gap: 0.2 };
-// The origin's 0 sits closer in and smaller, clear of both axes' −1.
-const ORIGIN = { x: -0.3, y: -0.42, size: 0.8 };
-// Axis letters sit beside the arrow tips (x under its arrow, y right of its arrow), saving height.
-const LETTER = { size: 1.05, gap: 0.45 };
 // The point is what the question is about (the chest), so it stands out over the grid.
 const POINT = { scale: 0.8, z: 0.4 };
 const POINT_LABEL = { size: 0.9, dx: 0.35, dy: 0.5 };
 const COORDS_LABEL = { size: 0.85, dy: 0.8, most: 3 };
 const WALKER = { scale: 0.75, z: 0.5 };
+// A kit marker is about this tall at scale 1; a point the walker stands on floats `gap` over its head.
+const MARKER_HEIGHT = 1.3;
+const LIFT = { gap: 0.1, time: 0.25 };
+// On a small tray (a phone) points and the walker grow to at least this many pixels, up to `most` times their size.
+const MIN_PX = { point: 20, walker: 30, most: 1.8 };
 const DOT = { radius: 0.12, depth: 0.06, z: 0.12 };
 const STEP = { time: 0.2, arc: 0.35 };
 const LEG_LABEL = { size: 0.9, offset: 0.5 };
@@ -85,9 +82,9 @@ function legsOf(start, steps) {
 }
 
 /**
- * A coordinate grid (kit.tile floor) with numbered x and y axes, negative halves cool and
- * positive warm; points (kit.unit) at lattice points, and a walker (kit.marker) that walks
- * the path one cell at a time, lighting the path dots and writing each leg (+3, −2).
+ * A coordinate grid (kit.tile floor) with numbered x and y axes (see coords-axes.js); points
+ * (kit.unit) at lattice points, and a walker (kit.marker) that walks the path one cell at a time,
+ * lighting the path dots and writing each leg (+3, −2). A point the walker stands on floats over it.
  */
 export class CoordsPicture extends ScalePicture {
   build() {
@@ -95,46 +92,56 @@ export class CoordsPicture extends ScalePicture {
     this.range = range;
     this.points = new Map();
     this.dots = new Map();
+    this.sizes = { point: POINT.scale, walker: WALKER.scale };
     const tiles = [];
     for (let i = -range; i < range; i++) {
       for (let j = -range; j < range; j++) tiles.push(this.place(this.kit.tile('dim'), i + 0.5, j + 0.5, TILE_Z));
     }
-    const axes = [
-      ...this.signedAxis(-range, range, (n) => ({ x: n, y: 0 }), OVERHANG),
-      ...this.signedAxis(-range, range, (n) => ({ x: 0, y: n }), OVERHANG),
-      ...this.buildTicks(),
-    ];
-    const tip = range + OVERHANG + ARROW;
-    this.label('x', INK, tip - LETTER.size / 2, -LETTER.gap - LETTER.size / 3, LETTER.size);
-    this.alignedLabel('y', INK, LETTER.gap, tip - LETTER.size / 2, LETTER.size, 1);
+    const axes = buildAxes(this, range);
     this.walkerAt = walkerSpot(this.spec);
     this.walker = null;
     if (this.walkerAt) this.makeWalker(this.walkerAt);
     this.syncDots(this.spec.path, this.walkerAt);
     this.syncPoints(this.spec.points ?? [], 0);
-    this.setBounds({ minX: -range - EDGE_PAD, maxX: tip, minY: -range - EDGE_PAD, maxY: tip });
-    return [...tiles, ...axes, ...(this.walker ? [this.walker] : []), ...this.dots.values()];
+    this.setBounds({ minX: -range - EDGE_PAD, maxX: axes.reach, minY: -range - EDGE_PAD, maxY: axes.reach });
+    return [...tiles, ...axes.parts, ...(this.walker ? [this.walker] : []), ...this.dots.values()];
   }
 
-  // A tick and a number at every whole number on both axes; one 0 at the origin.
-  buildTicks() {
-    const ink = colourMaterial(INK);
-    const ticks = [];
-    const half = TICK.length / 2;
-    const size = Math.min(NUMBER.max, NUMBER.fill / textWidth(signedText(-this.range)));
-    for (let n = -this.range; n <= this.range; n++) {
-      if (n === 0) continue;
-      ticks.push(this.bar(ink, n, -half, n, half, TICK.thickness), this.bar(ink, -half, n, half, n, TICK.thickness));
-      this.label(signedText(n), inkFor(n), n, -NUMBER.offset, size);
-      this.alignedLabel(signedText(n), inkFor(n), -NUMBER.gap, n, size, -1);
+  // The tray says how many pixels a grid cell takes; small trays grow the points and the walker.
+  resize(pxPerUnit) {
+    const grow = (base, wanted) => Math.min(base * MIN_PX.most, Math.max(base, wanted));
+    this.sizes.point = grow(POINT.scale, MIN_PX.point / pxPerUnit);
+    this.sizes.walker = grow(WALKER.scale, MIN_PX.walker / (MARKER_HEIGHT * pxPerUnit));
+  }
+
+  update(dt) {
+    super.update(dt);
+    this.walkerBody?.scale.setScalar(this.sizes.walker);
+    const lift = MARKER_HEIGHT * this.sizes.walker + this.sizes.point / 2 + LIFT.gap;
+    for (const item of this.points.values()) {
+      item.body.scale.setScalar(this.sizes.point);
+      item.body.position.y = item.raised * lift;
     }
-    this.label('0', INK, ORIGIN.x, ORIGIN.y, ORIGIN.size);
-    return ticks;
   }
 
+  // The walker is a holder that moves and pops, around the kit marker that update() sizes.
   makeWalker(cell) {
-    this.walker = this.place(this.kit.marker(), cell[0], cell[1], WALKER.z);
-    this.walker.scale.setScalar(WALKER.scale);
+    this.walkerBody = this.kit.marker();
+    this.walker = this.place(new Group(), cell[0], cell[1], WALKER.z);
+    this.walker.add(this.walkerBody);
+  }
+
+  // Points under the walker float up over its head; the others settle back onto the grid.
+  settle(cell) {
+    for (const item of this.points.values()) {
+      const up = cell && item.point.x === cell[0] && item.point.y === cell[1] ? 1 : 0;
+      if (item.up === up) continue;
+      item.up = up;
+      const from = item.raised;
+      this.tweens.add(item, 'raised', LIFT.time, (k) => {
+        item.raised = from + (up - from) * k;
+      });
+    }
   }
 
   // Path dots: faint until the walker passes; dots of an earlier path that are not on this one go.
@@ -170,14 +177,17 @@ export class CoordsPicture extends ScalePicture {
     }
     for (const [key, point] of wanted) {
       if (this.points.has(key)) continue;
-      const obj = this.place(this.kit.unit(point.tint ?? 'a'), point.x, point.y, POINT.z);
-      obj.scale.setScalar(POINT.scale);
+      // A holder that pops and pulses, around the kit piece that update() sizes and lifts.
+      const body = this.kit.unit(point.tint ?? 'a');
+      const obj = this.place(new Group(), point.x, point.y, POINT.z);
+      obj.add(body);
       popIn(this.tweens, obj, POP, delay);
       const colour = inkOf(this.kit.tints[point.tint ?? 'a']);
       const label = point.label
         ? this.alignedLabel(point.label, colour, point.x + POINT_LABEL.dx, point.y + POINT_LABEL.dy, POINT_LABEL.size, 1, delay)
         : null;
-      this.points.set(key, { point, obj, label });
+      const up = this.walker && same(this.walkerAt, [point.x, point.y]) ? 1 : 0;
+      this.points.set(key, { point, obj, body, label, up, raised: up });
     }
   }
 
@@ -190,6 +200,7 @@ export class CoordsPicture extends ScalePicture {
       moveTo(this.tweens, this.walker, cell[0], cell[1], WALKER.z, time, { delay: at, arc: STEP.arc });
       after(this.tweens, at + time, () => {
         this.light(cell);
+        this.settle(cell);
         tick(i);
       });
     });
@@ -226,6 +237,7 @@ export class CoordsPicture extends ScalePicture {
       this.walkerAt = spec.path?.[0] ?? target;
       this.makeWalker(this.walkerAt);
       popIn(this.tweens, this.walker, POP);
+      this.settle(this.walkerAt);
     }
     if (target) this.walk(route(this.walkerAt, target, spec.path), 0, speed);
     this.walkerAt = target ?? this.walkerAt;

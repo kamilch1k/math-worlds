@@ -36,7 +36,7 @@ export const MARK_SPOT = { y: CLAM.hingeY + CLAM.radius * 0.56, z: CLAM.front + 
 
 const cache = new Map();
 
-function cached(key, make) {
+export function cached(key, make) {
   if (!cache.has(key)) cache.set(key, make());
   return cache.get(key);
 }
@@ -49,7 +49,7 @@ const lighter = (colour, k) => colour.clone().lerp(WHITE, k);
  * paint(point, normal, mark): mark is the face's old red channel (fins and tails are marked grey).
  * The point is the face centre, or each corner when `smooth` is set (soft colour borders).
  */
-function painted(geometry, paint, smooth = false) {
+export function painted(geometry, paint, smooth = false) {
   const g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
   const old = g.attributes.color;
   for (const name of Object.keys(g.attributes)) if (name !== 'position') g.deleteAttribute(name);
@@ -76,7 +76,7 @@ function painted(geometry, paint, smooth = false) {
   return g;
 }
 
-const merged = (parts) => mergeGeometries(parts.flat());
+export const merged = (parts) => mergeGeometries(parts.flat());
 
 function ball(radius, colour, x, y, z, squash = 1) {
   return painted(new THREE.SphereGeometry(radius, 10, 8).scale(1, 1, squash).translate(x, y, z), colour);

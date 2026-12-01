@@ -25,6 +25,16 @@ function topsSay(n1, sign, n2, n, d) {
   };
 }
 
+// A sum that fills a whole (7/7) ends with one more line: 7/7 = 1.
+function wholeSteps(tokens, n, d) {
+  if (n !== d) return [];
+  const line = [...tokens, { id: 'eq2', text: '=', role: 'eq' }, num('w', 1)];
+  return [step(line, {
+    ru: `${d}/${d} = 1: все части вместе — одно целое.`,
+    en: `${d}/${d} = 1: all the pieces together make one whole.`,
+  }, { focus: ['w'] })];
+}
+
 // A smaller denominator and how many times it fits into the bigger one (2 → 8 is k = 4).
 function cut() {
   const d = rand(2, MAX_SMALL_D);
@@ -141,6 +151,7 @@ function sameBottom(n1, sign, n2, d) {
         into: done.into,
         viz: fraction(shape, adding ? whole(d, [n1, 'a'], [n2, 'b']) : whole(d, [n, 'a'], [n2, 'dim'])),
       }),
+      ...wholeSteps(done.tokens, n, d),
     ],
   });
 }
@@ -189,6 +200,7 @@ function addDifferent() {
         into: done.into,
         viz: fraction(shape, whole(big, left, right)),
       }),
+      ...wholeSteps(done.tokens, answer.n, big),
     ],
   });
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { wedgeGeometry, barGeometry, sliceStartAngle } from '../core/viz/kit-helpers.js';
 import { STEP, TEN } from '../core/viz/group-layout.js';
-import { Kit, ball, shaped } from './toon.js';
+import { Kit, ball, shaped, toonMaterial, outlineMaterial } from './toon.js';
 
 // Geometry for the Cat Café problem pictures, built once and shared. Parts painted WHITE (or a grey
 // groove) take the colour of their tint material; the others keep the colours painted here.
@@ -10,15 +10,15 @@ const col = (hex) => new THREE.Color(hex);
 const WHITE = col('#ffffff');
 const GROOVE = col('#cfc3c8');
 const STITCH = col('#b8a9a8');
-const WOOD = col('#c98a58');
-const WOOD_DARK = col('#9a5f3e');
+export const WOOD = col('#c98a58');
+export const WOOD_DARK = col('#9a5f3e');
 const CRUST = col('#e9a95a');
 const PEPPERONI = col('#c9303f');
 const SPONGE = col('#f6d49c');
 const JAM = col('#e86a5a');
 const BERRY = col('#e8344a');
-const RIBBON = col('#ffd166');
-const RIBBON_DARK = col('#f2b544');
+export const RIBBON = col('#ffd166');
+export const RIBBON_DARK = col('#f2b544');
 const FUR = col('#f39a4c');
 const FUR_DARK = col('#cf6a2c');
 const FUR_LIGHT = col('#fde6c8');
@@ -35,6 +35,12 @@ const CAKE = { length: 4.4, height: 1, sponge: 0.6, berry: 0.13 };
 const EMPTY = { depth: 0.3, z: -0.16 };
 const TILE = { size: 0.92, depth: 0.2, round: 0.06, stitch: 0.035, stitchIn: 0.12 };
 const KITTEN = { body: [0.34, 0.36, 0.28], bodyY: 0.38, head: 0.3, headY: 0.92, ear: 0.12, earHeight: 0.22 };
+
+const OUTLINE_WIDTH = 0.028;
+
+// Shared by every Cat Café picture piece: the outline hull and the plain vertex-colour toon.
+export const outline = outlineMaterial(OUTLINE_WIDTH);
+export const plain = toonMaterial();
 
 const cache = new Map();
 

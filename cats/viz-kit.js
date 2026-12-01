@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { textTexture } from '../core/viz/kit-helpers.js';
 import { STEP, TEN } from '../core/viz/group-layout.js';
-import { toonMaterial, outlineMaterial, outlinedMesh, gradientMap } from './toon.js';
+import { toonMaterial, outlinedMesh, gradientMap } from './toon.js';
 import {
   yarnGeometry, trayGeometry, giftGeometry, bowGeometry, GIFT_FRONT, pizzaCrust, pizzaTopping,
-  cakeSponge, cakeIcing, emptySlice, tileGeometry, kittenGeometry,
+  cakeSponge, cakeIcing, emptySlice, tileGeometry, kittenGeometry, outline, plain,
 } from './viz-kit-shapes.js';
+import { scaleHooks } from './viz-kit-scale.js';
 
 // Café colours, kept far apart so a, b and x never mix up; dim is a pale cream "empty".
 const TINTS = {
@@ -15,13 +16,10 @@ const TINTS = {
   good: '#3fbf74',
   dim: '#e6d2c2',
 };
-const OUTLINE_WIDTH = 0.028;
 const MARK = { height: 0.9, outline: '#6b3fc4', lift: 0.012 };
 const BACKDROP = { colour: '#fff4e8', opacity: 0.88 };
 const ROLE_COLOURS = { beam: '#b06f4b', stand: '#9a5f3e', pan: '#f3d9bf' };
 
-const outline = outlineMaterial(OUTLINE_WIDTH);
-const plain = toonMaterial();
 const tinted = new Map();
 
 function tintMaterial(tint) {
@@ -84,4 +82,5 @@ export const catsVizKit = {
   material(role) {
     return roles[role];
   },
+  ...scaleHooks,
 };

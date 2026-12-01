@@ -36,6 +36,8 @@ const PAL = {
   emerald: ['#46cf63', '#3bc057', '#55db70'],
   snow: ['#e3ebf4', '#dae4ef', '#eaf0f7'],
   snowDark: ['#c6d5e6', '#cfdcea'],
+  ice: ['#9fd8f6', '#91cff2', '#acdff8'],
+  clay: ['#f08a3c', '#e57f33', '#f5964a'],
 };
 
 // The '?' on the mystery block, 6 x 8 pixels.
@@ -282,6 +284,39 @@ const PAINTERS = {
     polished(p, PAL.snow, '#ffffff', '#a9bdd6', '#ffffff');
     p.speckle(PAL.snowDark, 14);
   },
+  // The scale pictures' blocks: ice below zero, warm clay above, gold set in stone at zero, and glass.
+  ice(p) {
+    polished(p, PAL.ice, '#e4f6ff', '#5fa8d8', '#ffffff');
+    for (const [x0, y0] of [[2, 9], [8, 3], [10, 11]]) {
+      for (let s = 0; s < 4; s++) p.set(x0 + s, y0 - s, '#e8f8ff');
+    }
+  },
+  clay(p) {
+    p.fill(PAL.clay);
+    p.each((x, y) => {
+      if (y % 5 === 4) p.set(x, y, '#c9642a');
+      else if (x === 0 || x === 15 || y === 0 || y === 15) p.set(x, y, '#d06d2c');
+    });
+  },
+  // A gold plate set in a stone frame, so zero stands out from both neighbours.
+  zeroStone(p) {
+    p.each((x, y) => {
+      const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5));
+      if (d > 5.5) p.set(x, y, d === 7.5 ? '#5f6067' : p.pick(PAL.stoneBrick));
+      else if (d === 5.5) p.set(x, y, '#4a4b52');
+      else if (x + y < 9) p.set(x, y, '#ffe070');
+      else if (x + y > 21) p.set(x, y, '#d6a12a');
+      else p.set(x, y, p.pick(PAL.gold));
+    });
+    for (let i = 0; i < 3; i++) p.set(4 + i, 4, '#fffbe0');
+  },
+  glassPane(p) {
+    p.each((x, y) => {
+      const rim = x === 0 || y === 0 || x === 15 || y === 15;
+      const shine = (x + y === 6 || x + y === 8) && x > 1 && y > 1;
+      p.set(x, y, rim ? 'rgba(236, 250, 255, 0.95)' : shine ? 'rgba(255, 255, 255, 0.7)' : 'rgba(200, 236, 255, 0.12)');
+    });
+  },
 };
 
 export const TILES = Object.fromEntries(Object.keys(PAINTERS).map((name, i) => [name, i]));
@@ -380,6 +415,7 @@ export function atlasTextures() {
   Object.values(PAINTERS).forEach((paint, id) => {
     tileGlowCtx.fillStyle = '#000';
     tileGlowCtx.fillRect(0, 0, TILE, TILE);
+    tileCtx.clearRect(0, 0, TILE, TILE);
     paint(makePen(tileCtx, tileGlowCtx, rng(id * 7919 + 13)));
     blit(colorCtx, tile, id);
     blit(glowCtx, tileGlow, id);
