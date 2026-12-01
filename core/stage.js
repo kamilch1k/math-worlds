@@ -47,10 +47,14 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
     camera.updateProjectionMatrix();
   }
 
+  let extraTime = 0;
+
+  function step(dt) {
+    for (const update of updaters) update(dt, clock.elapsedTime + extraTime);
+  }
+
   function frame() {
-    const dt = Math.min(clock.getDelta(), MAX_DT);
-    const time = clock.elapsedTime;
-    for (const update of updaters) update(dt, time);
+    step(Math.min(clock.getDelta(), MAX_DT));
     composer.render();
   }
 
@@ -67,6 +71,13 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
     bloomPass,
     onUpdate(fn) {
       updaters.push(fn);
+    },
+    // Runs the world forward without drawing; screenshot checks use it on slow software WebGL.
+    advance(seconds, dt = 1 / 60) {
+      for (let done = 0; done < seconds; done += dt) {
+        extraTime += dt;
+        step(dt);
+      }
     },
     // Pixels covered by the HUD on the right (wide screens) or bottom (phones).
     setSafeArea(area) {

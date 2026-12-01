@@ -20,8 +20,10 @@ export function createPlayPanel(onAnswer) {
 
   const problemText = el('div', 'problem');
   const answerBox = el('div', 'answer');
-  const feedback = el('div', 'feedback');
   const pop = el('div', 'points-pop');
+  const answerWrap = el('div', 'answer-wrap');
+  answerWrap.append(answerBox, pop);
+  const feedback = el('div', 'feedback');
 
   const pad = el('div', 'pad');
   for (const key of KEYS) {
@@ -29,7 +31,7 @@ export function createPlayPanel(onAnswer) {
     pad.append(button(kind, key, () => press(key)));
   }
 
-  root.append(timeBar, stats, problemText, answerBox, feedback, pop, pad);
+  root.append(timeBar, stats, problemText, answerWrap, feedback, pad);
 
   let value = '';
 

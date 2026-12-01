@@ -56,3 +56,6 @@ Then open http://127.0.0.1:8765/. Screenshots:
 ```
 node tools/shoot.mjs http://127.0.0.1:8765/blocks/ --wait 3000 --shot menu.png --js "mathWorld.start('add10')" --wait 500 --shot play.png
 ```
+
+Headless Chrome uses software WebGL at a few frames per second, so animations lag behind `--wait`.
+Fast-forward the world before a shot with `--js "mathWorld.stage.advance(2)"`.

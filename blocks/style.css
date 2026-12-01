@@ -1,0 +1,35 @@
+/* Cube Isle theme: grass green accents on warm sandy cards, pixel font for titles only. */
+:root {
+  --font: 'Rubik', system-ui, sans-serif;
+  --title-font: 'Press Start 2P', 'Rubik', monospace;
+  --ink: #3a2814;
+  --muted: #7a6248;
+  --card: rgba(255, 246, 226, 0.86);
+  --card-edge: rgba(255, 233, 190, 0.95);
+  --card-shadow: 0 6px 0 rgba(120, 80, 30, 0.25), 0 18px 40px rgba(60, 30, 0, 0.25);
+  --radius: 14px;
+  --accent: #4caf3f;
+  --accent-ink: #ffffff;
+  --accent-shade: #2f7f2a;
+  --key: #fffaf0;
+  --key-ink: #3a2814;
+  --key-shade: #e2c99a;
+  --good: #3a9a2e;
+  --bad: #d9573b;
+  --time: linear-gradient(90deg, #8fd14f, #ffc94a);
+}
+
+body { background: #ffd29c; }
+
+/* The pixel font is wide, so titles get smaller sizes and room to breathe. */
+.brand { font-size: 11px; line-height: 1.6; }
+.title { font-size: 22px; line-height: 1.45; }
+.result-title { font-size: 17px; line-height: 1.5; }
+.problem, .topic-sign { font-family: var(--font); }
+
+.key, .topic, .big-button, .ghost-button, .toggle, .lang { border-radius: 10px; }
+.answer { border-radius: 10px; border-style: solid; }
+
+@media (max-width: 859px) {
+  .title { font-size: 18px; }
+}

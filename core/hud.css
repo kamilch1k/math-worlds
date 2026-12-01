@@ -180,10 +180,12 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .feedback.good { color: var(--good); }
 .feedback.bad { color: var(--bad); }
 .feedback.show { animation: pop-in 0.35s ease-out; }
+.answer-wrap { position: relative; }
 .points-pop {
   position: absolute;
-  right: 26px;
-  top: 70px;
+  right: 16px;
+  top: 50%;
+  margin-top: -20px;
   font-size: 30px;
   font-weight: 900;
   color: var(--good);
@@ -211,7 +213,6 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 @media (max-width: 859px) {
   .key { height: 48px; }
   .answer { min-height: 52px; font-size: 32px; }
-  .points-pop { top: 40px; }
 }
 
 /* Result card */

@@ -78,7 +78,8 @@ for (let i = 0; i < rest.length; i += 2) {
     console.log(`js> ${value.slice(0, 80)} => ${outcome}`);
   }
   if (flag === '--shot') {
-    const reply = await send('Page.captureScreenshot', { format: 'png' });
+    const jpeg = value.endsWith('.jpg');
+    const reply = await send('Page.captureScreenshot', jpeg ? { format: 'jpeg', quality: 82 } : { format: 'png' });
     writeFileSync(value, Buffer.from(reply.result.data, 'base64'));
     console.log(`shot ${value}`);
   }
@@ -88,4 +89,8 @@ console.log(problems.length ? `PROBLEMS:\n${problems.join('\n')}` : 'no console 
 socket.close();
 chrome.kill();
 await sleep(300);
-rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+try {
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+} catch {
+  // Chrome can still hold the profile on Windows; it is only a temp folder.
+}
