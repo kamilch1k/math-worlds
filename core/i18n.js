@@ -3,7 +3,6 @@ import { load, save } from './store.js';
 const STRINGS = {
   ru: {
     worlds: 'Все миры',
-    pickTopic: 'Выбери тему',
     play: 'Играть',
     best: 'рекорд',
     time: 'Время',
@@ -23,11 +22,14 @@ const STRINGS = {
     off: 'Выкл',
     tryAgain: 'Попробуй ещё раз',
     answerWas: 'Ответ',
+    how: 'Как решать?',
+    howTitle: 'Как решать',
+    replay: 'Ещё раз',
+    gotIt: 'Понятно!',
     yes: ['Верно!', 'Отлично!', 'Супер!', 'Класс!', 'Так держать!', 'Молодец!'],
   },
   en: {
     worlds: 'All worlds',
-    pickTopic: 'Pick a topic',
     play: 'Play',
     best: 'best',
     time: 'Time',
@@ -47,6 +49,10 @@ const STRINGS = {
     off: 'Off',
     tryAgain: 'Try again',
     answerWas: 'Answer',
+    how: 'How?',
+    howTitle: 'How to solve it',
+    replay: 'Replay',
+    gotIt: 'Got it!',
     yes: ['Right!', 'Great!', 'Super!', 'Awesome!', 'Keep going!', 'Nice!'],
   },
 };

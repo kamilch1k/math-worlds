@@ -6,11 +6,14 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const MAX_PIXEL_RATIO = 2;
 const MAX_DT = 0.05;
+const OVERLAY_FOV = 30;
 
 /**
  * Renderer, scene, camera and post effects shared by every world.
  * The HUD covers part of the screen, so setSafeArea shifts the camera centre
  * into the free part instead of the world hiding behind the panel.
+ * The overlay scene (problem pictures) is drawn last, on top of the world,
+ * with its own fixed camera and without fog, bloom or tone mapping, so it looks the same in every world.
  */
 export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, radius: 0.5, threshold: 0.85 } } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -24,6 +27,11 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(fov, 1, 0.1, 500);
+  // In the scene so worlds can hang objects on the camera.
+  scene.add(camera);
+
+  const overlayScene = new THREE.Scene();
+  const overlayCamera = new THREE.PerspectiveCamera(OVERLAY_FOV, 1, 0.1, 200);
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -32,7 +40,10 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
   composer.addPass(new OutputPass());
 
   const safe = { right: 0, bottom: 0 };
+  // Canvas size and the part of it the HUD leaves free, in CSS pixels.
+  const view = { width: 1, height: 1, freeWidth: 1, freeHeight: 1 };
   const updaters = [];
+  const resizers = [];
   const clock = new THREE.Clock();
 
   function resize() {
@@ -45,6 +56,13 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
     camera.aspect = fullW / fullH;
     camera.setViewOffset(fullW, fullH, safe.right, safe.bottom, w, h);
     camera.updateProjectionMatrix();
+    overlayCamera.aspect = w / h;
+    overlayCamera.updateProjectionMatrix();
+    view.width = w;
+    view.height = h;
+    view.freeWidth = Math.max(1, w - safe.right);
+    view.freeHeight = Math.max(1, h - safe.bottom);
+    for (const fn of resizers) fn(view);
   }
 
   let extraTime = 0;
@@ -53,9 +71,20 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
     for (const update of updaters) update(dt, clock.elapsedTime + extraTime);
   }
 
+  function renderOverlay() {
+    const toneMapping = renderer.toneMapping;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(overlayScene, overlayCamera);
+    renderer.autoClear = true;
+    renderer.toneMapping = toneMapping;
+  }
+
   function frame() {
     step(Math.min(clock.getDelta(), MAX_DT));
     composer.render();
+    renderOverlay();
   }
 
   window.addEventListener('resize', resize);
@@ -69,8 +98,20 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
     camera,
     composer,
     bloomPass,
+    view,
+    overlay: {
+      scene: overlayScene,
+      camera: overlayCamera,
+      // World units per CSS pixel on a plane this far in front of the overlay camera.
+      pixelToWorld(depth) {
+        return (2 * depth * Math.tan(THREE.MathUtils.degToRad(OVERLAY_FOV) / 2)) / view.height;
+      },
+    },
     onUpdate(fn) {
       updaters.push(fn);
+    },
+    onResize(fn) {
+      resizers.push(fn);
     },
     // Runs the world forward without drawing; screenshot checks use it on slow software WebGL.
     advance(seconds, dt = 1 / 60) {

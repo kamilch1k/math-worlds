@@ -112,3 +112,26 @@ viz.clear()         // menu and result screens: everything leaves
 
 - **Helpers.** `core/viz/kit-helpers.js` exports `wedgeGeometry(i, d, radius, height)`, `barGeometry(i, d, length, height)` and `numberSprite(text, colour)`, so kits only decorate.
 - **Positions.** Objects returned by a kit are placed and animated by core; kits never move them.
+
+## Extensions (core v2)
+
+Added on top of the shapes above; nothing above changed.
+
+- **Division sign.** Tokens write division as `:` ('63 : 9', 'x : 3 = 7'), as Russian schools do. The menu chip keeps '÷'.
+- **Balance `minus`.** A pan may be `{ x, units, minus }`: `minus` units are missing from it (x − 3 = 5 starts with
+  left `{ x: 1, units: 0, minus: 3 }`). A pan weighs `x * xValue + units − minus`, and both pans are always level.
+  They are drawn as pale ghost counters.
+- **A multiplier crossing '='** keeps its id and changes role and text at the top of its arc: coef `3` becomes
+  num `: 3` (3x = 21 → x = 21 : 3), and `: 3` becomes `× 3`.
+- **Steps.** eq4 and eq5 have 5 steps, the rest 2–4. A step may repeat the previous tokens and change only `viz`
+  (frac-equal re-slices 2 → 8 first). The last line of `missing` keeps its `?` box: `? = 7`.
+- **Pictures across types.** eq3 x : a = b goes share → array → balance (two cross-fades).
+- **Share morph.** A morph to a `share` spec with the same `n` and `groups` deals the pile onto the plates and lights
+  plate `pick`.
+- **Payoff picture.** When the shown picture counts to another number than the answer ((8 + 1) × 4 shows 8 + 1), a
+  right answer or a reveal plays its payoff on the problem's last step `viz` instead.
+- **Problem.** `makeProblem` adds `topic`; a repeat is the same `text` and `full`. Specs leave out empty groups.
+- **Round result.** A wrong answer gives `{ correct: false, tries, revealed: boolean, problem }`. `round.paused` stops
+  the clock while an explanation plays, and `round.skip()` gives up the current problem (no points, streak resets).
+- **HUD.** Screens are `menu | play | explain | result`; the menu (core/menu.js) has one tab per `GROUPS` entry.
+  `window.mathWorld` also carries `viz`, and `hud.explain.step(i)` jumps to step i for screenshot checks.

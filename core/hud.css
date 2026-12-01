@@ -17,6 +17,9 @@
   --good: #1fa463;
   --bad: #e0453a;
   --time: linear-gradient(90deg, #ffb347, #ff6f61);
+  --x: #e8590c;
+  --flip: #ff9f1c;
+  --focus: rgba(255, 200, 60, 0.45);
 }
 
 * { box-sizing: border-box; }
@@ -71,7 +74,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
   text-decoration: none;
   backdrop-filter: blur(10px);
 }
-.brand { font-family: var(--title-font); margin-right: auto; }
+.back, .brand { white-space: nowrap; }
+.brand { font-family: var(--title-font); margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .icon-button { width: 44px; height: 44px; padding: 0; font-size: 22px; }
 
 /* Settings */
@@ -116,7 +120,23 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 /* Menu */
 .title { margin: 0; font-family: var(--title-font); font-size: 30px; line-height: 1.1; }
 .subtitle { margin: 6px 0 14px; color: var(--muted); }
-.pick { margin: 0 0 10px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tab {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--key-shade);
+  color: var(--key-ink);
+  font-weight: 800;
+  font-size: 15px;
+}
+.tab.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 0 var(--accent-shade); }
+.tab-sign { font-size: 18px; }
 .topics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .topic {
   display: grid;
@@ -157,18 +177,34 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .time-bar.low .time-fill { animation: blink 0.5s infinite alternate; }
 .stats { display: flex; justify-content: space-between; font-weight: 700; color: var(--muted); min-height: 22px; }
 .streak { color: var(--accent); }
+.prompt-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.prompt-row.empty { display: none; }
+.prompt { flex: 1; font-weight: 800; font-size: 18px; color: var(--muted); }
+.help-button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--key-ink);
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 3px 0 var(--key-shade);
+}
+.help-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--key-shade); }
 .problem {
-  text-align: center;
+  display: grid;
+  place-items: center;
+  min-height: 1.3em;
   font-family: var(--title-font);
   font-size: clamp(40px, 9vw, 60px);
   font-weight: 800;
   line-height: 1.1;
-  white-space: nowrap;
 }
 .answer {
   min-height: 64px;
   display: grid;
   place-items: center;
+  padding: 4px 12px;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.7);
   border: 3px dashed var(--accent);
@@ -176,6 +212,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
   font-weight: 800;
 }
 .answer.empty { opacity: 0.6; }
+.answer.fraction { min-height: 2.25em; }
+.answer .frac { font-size: 0.85em; }
 .feedback { min-height: 24px; text-align: center; font-weight: 800; font-size: 18px; }
 .feedback.good { color: var(--good); }
 .feedback.bad { color: var(--bad); }
@@ -207,12 +245,20 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .key:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--key-shade); }
 .key.ok { background: var(--accent); color: var(--accent-ink); box-shadow: 0 5px 0 var(--accent-shade); }
 .key.back { font-size: 22px; }
+.key.slash { background: var(--key-shade); font-size: 30px; }
+.pad.fraction { grid-template-columns: repeat(4, 1fr); }
+.pad.fraction .ok { grid-column: 1 / -1; }
 .flash-good { animation: glow 0.5s ease-out; }
 .shake { animation: shake 0.4s; }
 
 @media (max-width: 859px) {
-  .key { height: 48px; }
-  .answer { min-height: 52px; font-size: 32px; }
+  .play { gap: 7px; }
+  .key { height: 46px; }
+  .pad.fraction .ok { height: 42px; }
+  .answer { min-height: 50px; font-size: 32px; }
+  .prompt-row { min-height: 36px; }
+  .prompt { font-size: 16px; }
+  .feedback { min-height: 20px; font-size: 16px; }
 }
 
 /* Result card */
@@ -233,8 +279,70 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .big-button { background: var(--accent); color: var(--accent-ink); box-shadow: 0 5px 0 var(--accent-shade); }
 .ghost-button { background: var(--key-shade); color: var(--key-ink); }
 
+/* Token lines (core/tokens.js): the problem, the typed answer and the explanation */
+.toks { display: inline-flex; align-items: center; gap: 0.24em; white-space: pre; }
+.tok { position: relative; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.2em; }
+.tok-in { display: inline-flex; align-items: center; }
+.tok.coef + .tok, .tok.open + .tok, .tok + .tok.close { margin-left: -0.2em; }
+.tok-sign { font-style: normal; font-family: var(--title-font); color: var(--ink); }
+.tok.x { color: var(--x); font-style: italic; font-family: Georgia, 'Times New Roman', serif; }
+.tok.op, .tok.eq { color: var(--muted); }
+.tok-box {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1em;
+  height: 1.15em;
+  padding: 0 0.12em;
+  border: 0.06em dashed var(--accent);
+  border-radius: 0.18em;
+  color: var(--accent);
+}
+.frac { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.72em; line-height: 1.05; }
+.frac .tok-box { min-width: 1.2em; border-width: 0.09em; }
+.frac-bar { align-self: stretch; height: 0.1em; min-height: 2px; margin: 0.1em -0.1em; border-radius: 1em; background: currentColor; }
+.tok-old { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+/* Explanation card (core/explain.js) */
+/* minmax(0, 1fr): a too-wide token line must not stretch the card, or fitFont measures the stretched box. */
+.explain { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; text-align: center; }
+/* A term growing at the top of its arc must not flash a scrollbar on the card. */
+.side > .explain { overflow-x: hidden; }
+.explain-title { margin: 0; font-family: var(--title-font); font-size: 22px; }
+.explain-line {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 1.1em 8px 0.3em;
+  border-radius: 20px;
+  background: rgba(128, 128, 128, 0.12);
+  font-family: var(--title-font);
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.explain-line .ghost { position: absolute; pointer-events: none; }
+.tok.focus { background: var(--focus); box-shadow: 0 0 0 0.08em var(--focus); animation: focus-pulse 1s ease-in-out infinite alternate; }
+.tok.cross { color: var(--flip); text-shadow: 0 0 0.25em var(--flip); }
+.explain-say { margin: 0; min-height: 3em; font-size: 19px; font-weight: 700; line-height: 1.35; }
+.explain-say.show { animation: pop-in 0.35s ease-out; }
+.explain-dots { display: flex; justify-content: center; gap: 8px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--key-shade); transition: background 0.3s, transform 0.3s; }
+.dot.done { background: var(--accent); opacity: 0.5; }
+.dot.now { background: var(--accent); transform: scale(1.35); }
+.explain-buttons { display: grid; grid-template-columns: auto 1fr; gap: 10px; white-space: nowrap; }
+.big-button.ready { animation: ready-pulse 0.9s ease-in-out 3 alternate; }
+
+@media (max-width: 859px) {
+  .explain { gap: 9px; }
+  .explain-line { font-size: 40px; }
+  .explain-say { font-size: 17px; min-height: 2.7em; }
+  .big-button, .ghost-button { padding: 13px; font-size: 18px; }
+}
+
 @keyframes pop-in { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes float-up { 0% { opacity: 0; transform: translateY(10px) scale(0.8); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-50px) scale(1.2); } }
 @keyframes glow { 0% { box-shadow: 0 0 0 0 var(--good), var(--card-shadow); } 100% { box-shadow: 0 0 0 18px transparent, var(--card-shadow); } }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 @keyframes blink { to { opacity: 0.4; } }
+@keyframes focus-pulse { to { box-shadow: 0 0 0 0.18em var(--focus); } }
+@keyframes ready-pulse { to { transform: scale(1.06); } }

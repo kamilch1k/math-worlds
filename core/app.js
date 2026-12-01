@@ -3,23 +3,36 @@ import { createHud } from './hud.js';
 import { Round } from './round.js';
 import { topicById } from './math.js';
 import { sfx } from './sound.js';
+import { createViz } from './viz/viz.js';
 
 /**
  * Starts a world page. createWorld(stage) returns the world's hooks (all optional):
  *   update(dt, time), onMenu(), onRoundStart({ topic }), onCorrect(result),
- *   onWrong(result), onRoundEnd(stats)
- * See README.md for what each result carries.
+ *   onWrong(result), onRoundEnd(stats); and world.vizKit themes the 3D problem pictures.
+ * See README.md and core/CONTRACTS.md for what each result carries.
  */
 export async function boot(createWorld, meta) {
   const stage = createStage(meta.stage);
   const world = await createWorld(stage);
+  const viz = createViz(stage, world.vizKit);
   let round = null;
+  let explained = null;
 
   const hud = createHud(meta, {
     onStart: start,
     onAnswer: answer,
+    onHelp() {
+      if (!round || round.over) return;
+      explain(round.skip());
+    },
+    onExplainStep(step, index) {
+      const spec = step.viz ?? (index === 0 ? explained.viz : null);
+      if (spec) viz.morph(spec);
+    },
+    onExplainClose: resume,
     onMenu() {
       round = null;
+      viz.clear();
       hud.showMenu();
       world.onMenu?.();
     },
@@ -27,33 +40,60 @@ export async function boot(createWorld, meta) {
   });
   const panel = hud.play;
 
+  function nextProblem() {
+    panel.setProblem(round.problem);
+    panel.setStats(round);
+    viz.show(round.problem);
+  }
+
   function start(topicId) {
     round = new Round(topicId);
     hud.startRound(topicId);
-    panel.setProblem(round.problem);
-    panel.setStats(round);
+    nextProblem();
     world.onRoundStart?.({ topic: topicById(topicId) });
   }
 
+  // Opens the step-by-step card for a problem the round has already moved past; the clock waits.
+  function explain(problem) {
+    explained = problem;
+    round.paused = true;
+    hud.openExplain(problem);
+  }
+
+  function resume() {
+    round.paused = false;
+    panel.reset();
+    hud.show('play');
+    nextProblem();
+  }
+
   function answer(value) {
-    if (!round || round.over) return;
+    if (!round || round.over || round.paused) return;
     const result = round.answer(value);
     if (result.correct) {
       sfx.correct(result.streak);
       panel.showCorrect(result);
+      viz.solved(result.problem);
       world.onCorrect?.(result);
     } else {
       sfx.wrong();
-      panel.showWrong(result);
       world.onWrong?.(result);
+      if (result.revealed && result.problem.steps) {
+        explain(result.problem);
+        return;
+      }
+      panel.showWrong(result);
+      if (result.revealed) viz.reveal(result.problem);
+      else viz.wrong();
     }
-    panel.setProblem(round.problem);
-    panel.setStats(round);
+    if (round.problem !== result.problem) nextProblem();
+    else panel.setStats(round);
   }
 
   function finish() {
     const stats = round.finish();
     sfx.finish();
+    viz.clear();
     hud.showResult(stats);
     world.onRoundEnd?.(stats);
   }
@@ -62,10 +102,10 @@ export async function boot(createWorld, meta) {
     world.update?.(dt, time);
     if (!round || round.over) return;
     if (round.tick(dt)) finish();
-    else panel.setStats(round);
+    else if (!round.paused) panel.setStats(round);
   });
 
   world.onMenu?.();
   // Handle for tools/shoot.mjs and the browser console.
-  window.mathWorld = { stage, world, hud, start, answer, finish, get round() { return round; } };
+  window.mathWorld = { stage, world, hud, viz, start, answer, finish, get round() { return round; } };
 }

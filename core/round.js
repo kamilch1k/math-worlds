@@ -1,4 +1,4 @@
-import { makeProblem } from './math.js';
+import { makeProblem, checkAnswer } from './math.js';
 import { load, save } from './store.js';
 
 export const ROUND_SECONDS = 90;
@@ -22,12 +22,14 @@ export class Round {
     this.bestStreak = 0;
     this.tries = 0;
     this.over = false;
+    // The explanation pauses the clock while it plays.
+    this.paused = false;
     this.problem = makeProblem(topicId);
   }
 
   // Returns true on the frame the time runs out.
   tick(dt) {
-    if (this.over) return false;
+    if (this.over || this.paused) return false;
     this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.timeLeft > 0) return false;
     this.over = true;
@@ -36,7 +38,7 @@ export class Round {
 
   answer(value) {
     const problem = this.problem;
-    if (Number(value) === problem.answer) {
+    if (checkAnswer(problem, value)) {
       this.streak += 1;
       this.solved += 1;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
@@ -47,9 +49,17 @@ export class Round {
     }
     this.streak = 0;
     this.tries += 1;
-    const revealed = this.tries >= TRIES ? problem.answer : null;
-    if (revealed !== null) this.next();
+    const revealed = this.tries >= TRIES;
+    if (revealed) this.next();
     return { correct: false, tries: this.tries, revealed, problem };
+  }
+
+  // Gives up on the current example (the help button): no points, the streak resets.
+  skip() {
+    const problem = this.problem;
+    this.streak = 0;
+    this.next();
+    return problem;
   }
 
   next() {

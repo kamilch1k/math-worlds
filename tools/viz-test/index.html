@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Viz test</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; font-family: Rubik, system-ui, sans-serif; background: #000; }
+    .scene { position: fixed; inset: 0; display: block; }
+    .fake-hud {
+      position: fixed; right: 18px; top: 74px; bottom: 18px; width: 380px;
+      background: rgba(255, 255, 255, 0.82); border-radius: 26px; padding: 16px;
+      display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; overflow: auto;
+    }
+    .fake-hud button { font: inherit; padding: 8px 12px; border: 0; border-radius: 12px; background: #fff; cursor: pointer; }
+    .fake-hud .now { width: 100%; font-weight: 700; color: #4b3cc4; }
+    @media (max-width: 859px) {
+      .fake-hud { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; height: 45%; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="fake-hud"><div class="now"></div></div>
+  <script type="module" src="test.js"></script>
+</body>
+</html>
