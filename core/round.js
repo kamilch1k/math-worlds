@@ -31,6 +31,8 @@ export class Round {
     this.bestStreak = 0;
     this.tries = 0;
     this.over = false;
+    // An example was given up (its answer shown or swapped for another).
+    this.gaveUp = false;
     // The pause button and the explanation stop every clock.
     this.paused = false;
     this.problem = makeProblem(topicId);
@@ -108,13 +110,14 @@ export class Round {
     this.streak = 0;
     this.tries += 1;
     const revealed = this.tries >= TRIES;
-    if (revealed) this.next();
+    if (revealed) this.skip();
     return { correct: false, tries: this.tries, revealed, problem };
   }
 
-  // Gives up on the current example (the help button): no points, the streak resets.
+  // Gives up on the current example (help button, second miss, its time ran out): no points, the streak resets.
   skip() {
     const problem = this.problem;
+    this.gaveUp = true;
     this.streak = 0;
     this.next();
     return problem;
@@ -141,8 +144,9 @@ export class Round {
     const value = mode === 'solve' ? time : this.score;
     const key = recordKey(this.topicId, this.timing);
     const previous = load(key, null);
-    // A solve-N time only counts once all N are solved.
-    const newBest = (mode !== 'solve' || this.done) && isBetter(mode, value, previous);
+    // A solve-N time only counts once all N are solved, and with none given up: that skips a hard one for free.
+    const unranked = mode === 'solve' && this.gaveUp;
+    const newBest = (mode !== 'solve' || this.done) && !unranked && isBetter(mode, value, previous);
     if (newBest) save(key, value);
     return {
       solved: this.solved,
@@ -152,6 +156,7 @@ export class Round {
       time,
       best: newBest ? value : previous,
       timing: this.timing,
+      unranked,
     };
   }
 }

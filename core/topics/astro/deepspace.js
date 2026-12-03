@@ -30,7 +30,7 @@ function rogueNames() {
   const named = rand(5, total - 5);
   return see('rogue', {
     story: {
-      ru: `Представь список планет-бродяг: их там ${total}. Имена уже получили ${named} из них.`,
+      ru: `Представь список планет-бродяг: их там ${total}. Планет с именем среди них: ${named}.`,
       en: `Imagine a list of ${total} rogue planets. ${named} of them already have names.`,
     },
     prompt: { ru: 'Сколько планет ещё ждут имени?', en: 'How many planets are still waiting for a name?' },
@@ -59,8 +59,8 @@ function giantModel() {
       en: `${GIANT.en} In a model, the Sun is a ball ${cm} cm wide.`,
     },
     prompt: {
-      ru: `Сколько метров будет в ширину Бетельгейзе, если в метре ${CM_IN_METRE} см?`,
-      en: `How many metres wide is Betelgeuse, with ${CM_IN_METRE} cm in a metre?`,
+      ru: `Какой ширины в метрах будет шар-Бетельгейзе в этой модели, если в метре ${CM_IN_METRE} см?`,
+      en: `How many metres wide is the model Betelgeuse, with ${CM_IN_METRE} cm in a metre?`,
     },
     data: [widthRow, row({ ru: 'Солнце в модели', en: 'Sun in the model' }, cm, UNITS.cm)],
     unit: UNITS.metres,
@@ -73,12 +73,12 @@ function sunsToGo() {
   const laid = rand(10, sunWidths - 10);
   return see('betelgeuse', {
     story: {
-      ru: `${GIANT.ru} Ты рисуешь поперёк неё ряд из Солнц и уже нарисовал ${laid}.`,
+      ru: `${GIANT.ru} Ты рисуешь поперёк неё ряд из Солнц, и в нём их уже ${laid}.`,
       en: `${GIANT.en} You draw a row of Suns across it and have drawn ${laid}.`,
     },
     prompt: { ru: 'Сколько Солнц осталось нарисовать?', en: 'How many Suns are left to draw?' },
     data: [widthRow],
-    unit: { ru: 'Солнц', en: 'Suns' },
+    unit: answerUnit('ourSun'),
     calc: [sunWidths, MINUS, laid],
     say: { ru: 'Из всего ряда вычитаем нарисованные.', en: 'Take the ones drawn away from the whole row.' },
   });
@@ -92,7 +92,7 @@ function halfGiant() {
       en: 'How many Suns fit in a row from its middle to its edge?',
     },
     data: [widthRow],
-    unit: { ru: 'Солнц', en: 'Suns' },
+    unit: answerUnit('ourSun'),
     calc: [sunWidths, DIVIDE, 2],
     say: { ru: 'От середины до края — половина ширины.', en: 'From the middle to the edge is half the width.' },
   });
@@ -115,7 +115,7 @@ function planetSearch() {
     say: { ru: `У каждой звезды по ${each}: умножаем.`, en: `${each} at every star: multiply.` },
   };
   const cool = {
-    story: { ru: `${base.ru} Из этих планет ${hot} — раскалённые.`, en: `${base.en} Of these planets, ${hot} are red-hot.` },
+    story: { ru: `${base.ru} Раскалённых планет среди них: ${hot}.`, en: `${base.en} Of these planets, ${hot} are red-hot.` },
     prompt: { ru: 'Сколько планет не раскалённые?', en: 'How many planets are not red-hot?' },
     calc: [stars, TIMES, each, MINUS, hot],
     say: { ru: 'Сначала все планеты, потом вычтем раскалённые.', en: 'First all the planets, then take away the hot ones.' },

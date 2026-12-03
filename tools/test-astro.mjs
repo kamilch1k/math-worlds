@@ -24,7 +24,8 @@ const RU_NOUNS = [
   ['минута', 'минуты', 'минут'], ['минуту', 'минуты', 'минут'], ['градус', 'градуса', 'градусов'],
   ['робот', 'робота', 'роботов'], ['планета', 'планеты', 'планет'], ['пещера', 'пещеры', 'пещер'],
   ['существо', 'существа', 'существ'], ['краб', 'краба', 'крабов'], ['круг', 'круга', 'кругов'],
-  ['вечер', 'вечера', 'вечеров'], ['солнце', 'солнца', 'солнц'],
+  ['вечер', 'вечера', 'вечеров'], ['солнце', 'солнца', 'солнц'], ['Солнце', 'Солнца', 'Солнц'],
+  ['закат', 'заката', 'закатов'], ['звезда', 'звезды', 'звёзд'], ['рыбка', 'рыбки', 'рыбок'], ['нога', 'ноги', 'ног'],
 ];
 // Prepositional and similar forms that follow other rules.
 const OTHER_CASE = /(?:при|в|из|на) \d+ (?:градус|год|участк)/;
@@ -120,7 +121,7 @@ function checkScene(p) {
 function checkRussian(text, p) {
   check(!/[A-Za-z]/.test(text.replace(CATALOGUE, '')), 'Latin letters in a Russian line', text);
   if (OTHER_CASE.test(text)) return;
-  for (const [, digits, word] of text.matchAll(/(\d+) ([а-яё]+)/g)) {
+  for (const [, digits, word] of text.matchAll(/(\d+) ([а-яёА-ЯЁ]+)/g)) {
     const forms = RU_NOUNS.filter((noun) => noun.includes(word));
     if (!forms.length) continue;
     const n = Number(digits);
@@ -153,6 +154,13 @@ function checkProblem(p) {
     check(!/undefined|NaN|\[object| {2}|null/.test(`${line.ru}|${line.en}`), 'broken string', line);
     checkRussian(line.ru, p);
   }
+  // The unit after the solved line agrees with the answer.
+  if (p.unit) checkRussian(`${value} ${p.solvedUnit.ru}`, p);
+  // The jump and the scales scenes find the measured numbers by the world each row names.
+  if (['jump', 'weigh'].includes(p.scene.action)) {
+    const measured = (p.data ?? []).filter((row) => ['cm', 'kg'].includes(row.unit.en));
+    check(measured.every((row) => row.body === 'earth' || row.body === p.scene.body), 'measured row names no world', measured);
+  }
   checkSteps(p);
   checkScene(p);
 }
@@ -174,6 +182,8 @@ check(ASTRO_TOPICS.map((t) => t.id).join() === TOPIC_IDS.join(), 'topic ids diff
 
 const samples = new Map();
 const scenes = new Set();
+// Per kind of question: has every one so far had its answer written in a fact row, free to copy?
+const copyable = new Map();
 for (const topic of ASTRO_TOPICS) {
   check(topic.group === 'astro' && topic.sign && filled(topic.name), 'bad topic', topic);
   const seen = new Set();
@@ -184,6 +194,8 @@ for (const topic of ASTRO_TOPICS) {
     seen.add(`${p.text}|${p.full}`);
     scenes.add(p.scene.system ?? p.scene.kind);
     if (!samples.has(shapeOf(p))) samples.set(shapeOf(p), p);
+    const printed = (p.data ?? []).some((row) => Number(row.value) === p.answer.value);
+    copyable.set(shapeOf(p), printed && (copyable.get(shapeOf(p)) ?? true));
   }
   check(seen.size >= MIN_VARIETY, `${topic.id}: only ${seen.size} different problems`, topic.id);
   console.log(`${topic.id}: ${seen.size} different problems`);
@@ -191,6 +203,7 @@ for (const topic of ASTRO_TOPICS) {
 for (const id of [...SYSTEM_IDS, 'lineup', 'orbits', 'light', 'year', 'surface']) {
   check(scenes.has(id), `no problem ever shows ${id}`, id);
 }
+for (const [shape, always] of copyable) check(!always, `the answer is always a fact row: ${shape}`, shape);
 
 if (process.argv.includes('--samples')) {
   for (const p of samples.values()) {

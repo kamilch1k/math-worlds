@@ -7,7 +7,7 @@ import { tableProblem, practiceId } from '../topics/tables.js';
 import { loadKind } from '../table-picker.js';
 import {
   WHOLE, STEPS, LIMITS, numbersTo, loadSheet, saveSheet, canShuffle, createRun, isRight, score,
-  typeInto, nextEmpty, nextTable, loadLearned, bestTime, completeRun,
+  typeInto, nextEmpty, nextTable, loadLearned, bestTime, completeRun, pickedPatch,
 } from './model.js';
 import { createGrid } from './grid.js';
 import { watchKeyboard } from './keyboard.js';
@@ -67,7 +67,7 @@ export function createSheetScreen({ onClose, onPractice, onFact, cheer }) {
   const fromOne = option((on) => change({ fromOne: on }));
   options.append(shuffle.label, upToTen.label, fromOne.label);
 
-  const grid = createGrid({ onType: type, onEnter: enter, onFocus: (index) => onFact(problemOf(run.cells[index])) });
+  const grid = createGrid({ onType: type, onEnter: enter, onFocus: focused });
   const foot = el('div', 'sheet-foot');
   const tally = el('div', 'sheet-score');
   const badge = el('div', 'badge');
@@ -78,6 +78,8 @@ export function createSheetScreen({ onClose, onPractice, onFact, cheer }) {
 
   let settings = loadSheet();
   let run = null;
+  // The box last in use, or -1.
+  let active = -1;
   let peeking = false;
   let startedAt = 0;
   // Seconds on the stopwatch once it has stopped.
@@ -101,6 +103,7 @@ export function createSheetScreen({ onClose, onPractice, onFact, cheer }) {
 
   function newRun() {
     run = createRun(settings);
+    active = -1;
     peeking = false;
     outcome = null;
     cheer.newSheet();
@@ -122,6 +125,11 @@ export function createSheetScreen({ onClose, onPractice, onFact, cheer }) {
   }
 
   const problemOf = (cell) => ({ topic: 'sheet', ...tableProblem(cell.a, cell.b) });
+
+  function focused(index) {
+    active = index;
+    onFact(problemOf(run.cells[index]));
+  }
 
   function type(index, text) {
     const typed = typeInto(run, index, text);
@@ -180,7 +188,11 @@ export function createSheetScreen({ onClose, onPractice, onFact, cheer }) {
       ? []
       : [ghost(`⚡ ${t('practice')}`, () => onPractice(practiceId([table], loadKind())))];
     if (step === 'look') return [primary(t('nextStep'), () => change({ step: 'gaps' })), ...practise];
-    if (!run.checked) return [primary(t('check'), check), ghost(peeking ? t('hide') : t('peek'), peek)];
+    if (!run.checked) {
+      // A phone's number pad has no Enter key: this button is it (hidden where there is a mouse).
+      const confirm = peeking ? [] : [action('ghost-button sheet-enter', 'OK ↓', () => enter(active))];
+      return [...confirm, primary(t('check'), check), ghost(peeking ? t('hide') : t('peek'), peek)];
+    }
     if (score(run) < run.total) return [primary(t('replay'), newRun)];
     const again = ghost(t('replay'), newRun);
     if (step === 'gaps') return [primary(t('nextStep'), () => change({ step: 'memory' })), again];
@@ -238,6 +250,7 @@ export function createSheetScreen({ onClose, onPractice, onFact, cheer }) {
     shuffle.label.hidden = !canShuffle(settings);
     upToTen.render(settings.limit === LONG_LIMIT, t('upToTen'));
     fromOne.render(settings.fromOne, t('fromOne'));
+    fromOne.label.hidden = settings.table !== WHOLE;
     grid.render(run, peeking);
     renderClock();
     renderScore();
@@ -250,10 +263,9 @@ export function createSheetScreen({ onClose, onPractice, onFact, cheer }) {
 
   return {
     root,
-    // A table picked in the menu starts at the look step; without one the last sheet comes back.
+    // Without a picked table the last sheet comes back.
     open(table) {
-      settings = loadSheet();
-      change(table === null || table === settings.table ? {} : { table, step: 'look' });
+      change(table === null ? {} : pickedPatch(table, loadSheet().limit));
     },
     close() {
       clearInterval(ticker);

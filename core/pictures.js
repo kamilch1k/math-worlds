@@ -65,17 +65,19 @@ export function createPictures(world, viz) {
     factText = null;
   }
 
-  // Right answer ('solved') or the answer shown after misses ('reveal').
+  // Right answer ('solved') or the answer shown after misses ('reveal'). True when a real object plays it.
   function end(how, problem) {
     if (!handle) {
       viz[how](problem);
-      return;
+      return false;
     }
     if (how === 'reveal') bringIn();
     // Answered before its object came in: it is dropped without ever showing.
-    if (up) leaving = { handle, left: handle[how]() ?? 0 };
+    const playing = up;
+    if (playing) leaving = { handle, left: handle[how]() ?? 0 };
     handle = null;
     up = false;
+    return playing;
   }
 
   return {
@@ -103,6 +105,12 @@ export function createPictures(world, viz) {
     },
     solved: (problem) => end('solved', problem),
     reveal: (problem) => end('reveal', problem),
+    /** True while a finished object is still in the world. */
+    get playing() {
+      return leaving !== null;
+    },
+    /** Takes a finished object away before its payoff is over. */
+    cut: dropLeaving,
     wrong() {
       if (!handle) {
         viz.wrong();

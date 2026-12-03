@@ -42,9 +42,14 @@ function shuffled(list, random) {
   return copy;
 }
 
-// A table starts at its square (the facts before it are in the earlier columns), or at ×1 when asked.
-function column(a, { limit, fromOne }) {
-  return { table: a, cells: numbersTo(limit).slice(fromOne ? 0 : a - 1).map((b) => ({ a, b })) };
+// A table picked in the menu starts at the look step; ×10 needs the longer sheet.
+export const pickedPatch = (table, limit) => ({ table, step: 'look', limit: table > limit ? LIMITS[1] : limit });
+
+// One table runs from ×1. The whole table is a staircase: a column starts at its square (the facts before it
+// are in the earlier columns), or at ×1 when asked.
+function column(a, { table, limit, fromOne }) {
+  const first = table === WHOLE && !fromOne ? a - 1 : 0;
+  return { table: a, cells: numbersTo(limit).slice(first).map((b) => ({ a, b })) };
 }
 
 function hiddenCells(count, step, random) {
@@ -102,10 +107,13 @@ function markLearned({ table, limit }) {
   save('sheetLearned', [...learned]);
 }
 
-// Sheets of another size keep their own times.
-export function timeKey({ table, limit, fromOne }) {
+// Sheets of another size or order keep their own times. '.x1' is a run from ×1, as every single table is.
+export function timeKey(settings) {
+  const { table, limit, fromOne, shuffle } = settings;
   const size = limit === DEFAULT_SHEET.limit ? '' : `.to${limit}`;
-  return `sheetTime.${table}${size}${fromOne ? '.x1' : ''}`;
+  const from = fromOne || table !== WHOLE ? '.x1' : '';
+  const order = shuffle && canShuffle(settings) ? '.mix' : '';
+  return `sheetTime.${table}${size}${from}${order}`;
 }
 
 export const bestTime = (settings) => load(timeKey(settings), null);

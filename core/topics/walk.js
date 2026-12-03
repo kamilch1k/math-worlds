@@ -14,10 +14,12 @@ export const walkLine = (a, sign, b) => [signedNum('a', a), op('o1', sign), sign
 const answered = (tokens, value) => replace(tokens, ['q'], [signedNum('r', value)]);
 
 /**
- * The steps that walk from `a sign b = ?` (b > 0) to the answer. talk = { unit(n), dir: { +, − }, at(value) }
- * words the walk; picture(path) draws it, path being every number stood on so far, from a.
+ * The steps that walk from `a sign b = ?` (b > 0) to the answer. talk = { unit(n), move?(n), dir: { +, − }, at(value) }
+ * words the walk (move: the form after «идём на», when it differs from unit); picture(path) draws it,
+ * path being every number stood on so far, from a.
  */
 function walkSteps(a, sign, b, talk, picture) {
+  const moved = talk.move ?? talk.unit;
   const r = apply(sign, a, b);
   const line = walkLine(a, sign, b);
   const [A, R] = [signedText(a), signedText(r)];
@@ -26,7 +28,7 @@ function walkSteps(a, sign, b, talk, picture) {
   if (!a || !r || Math.sign(a) === Math.sign(r)) {
     const done = answered(line, r);
     return [step(done.tokens, {
-      ru: `От ${A} идём на ${talk.unit(b).ru} ${dir.ru} — ${at.ru}.`,
+      ru: `От ${A} идём на ${moved(b).ru} ${dir.ru} — ${at.ru}.`,
       en: `From ${A} go ${talk.unit(b).en} ${dir.en}: ${at.en}.`,
     }, { focus: ['r'], into: done.into, viz: picture([a, r]) })];
   }
@@ -38,7 +40,7 @@ function walkSteps(a, sign, b, talk, picture) {
   const atZero = talk.at(0);
   return [
     step(split.tokens, {
-      ru: `От ${A} идём на ${talk.unit(b).ru} ${dir.ru}: ${talk.unit(p).ru} до нуля и ещё ${q}.`,
+      ru: `От ${A} идём на ${moved(b).ru} ${dir.ru}: ${talk.unit(p).ru} до нуля и ещё ${q}.`,
       en: `From ${A} go ${talk.unit(b).en} ${dir.en}: ${talk.unit(p).en} to zero, then ${q} more.`,
     }, { focus: ['b1', 'b2'], into: split.into }),
     step(zero.tokens, {
@@ -46,7 +48,7 @@ function walkSteps(a, sign, b, talk, picture) {
       en: `${A} ${sign} ${p} = 0: ${atZero.en}.`,
     }, { focus: ['z'], into: zero.into, viz: picture([a, 0]) }),
     step(done.tokens, {
-      ru: `Потом ещё ${talk.unit(q).ru} ${dir.ru} — ${at.ru}.`,
+      ru: `Потом ещё ${moved(q).ru} ${dir.ru} — ${at.ru}.`,
       en: `Then ${talk.unit(q).en} ${dir.en}: ${at.en}.`,
     }, { focus: ['r'], into: done.into, viz: picture([a, 0, r]) }),
   ];

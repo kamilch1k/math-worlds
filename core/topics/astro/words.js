@@ -17,6 +17,9 @@ const NOUNS = {
   evening: [['вечер', 'вечера', 'вечеров'], ['evening', 'evenings']],
   star: [['звезда', 'звезды', 'звёзд'], ['star', 'stars']],
   sun: [['солнце', 'солнца', 'солнц'], ['sun', 'suns']],
+  // Copies of our Sun, so a proper name.
+  ourSun: [['Солнце', 'Солнца', 'Солнц'], ['Sun', 'Suns']],
+  sunset: [['закат', 'заката', 'закатов'], ['sunset', 'sunsets']],
   cave: [['пещера', 'пещеры', 'пещер'], ['cave', 'caves']],
   creature: [['существо', 'существа', 'существ'], ['creature', 'creatures']],
   fish: [['рыбка', 'рыбки', 'рыбок'], ['fish', 'fish']],
@@ -73,7 +76,8 @@ export const UNITS = {
 export const countUnit = (n, noun) => ({ ru: ruWord(n, noun), en: enWord(n, noun) });
 
 // The unit beside the answer box: it must not hint at the answer, so it is always the 5+ form.
-export const answerUnit = (noun) => ({ ru: NOUNS[noun][0][2], en: NOUNS[noun][1][1] });
+// `noun` lets the solved line use the form that agrees with the answer.
+export const answerUnit = (noun) => ({ ru: NOUNS[noun][0][2], en: NOUNS[noun][1][1], noun });
 
 // '+15', '−65': temperatures as the fact rows show them.
 export const signedTemp = (t) => (t > 0 ? `+${t}` : `−${Math.abs(t)}`);

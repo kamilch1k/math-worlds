@@ -44,7 +44,7 @@ function learnFactor(index) {
 // n × k is n × (k − 1) and one more group of n: the way the table is built row by row.
 function tableSteps(shown, n, k) {
   const answer = numberAnswer(n * k);
-  const times = { ru: `${shown[0].text} × ${shown[2].text} — это ${k} ${timesWord(k)} по ${n}.`, en: `${shown[0].text} × ${shown[2].text} is ${k} groups of ${n}.` };
+  const times = { ru: `${shown[0].text} × ${shown[2].text} — это ${k} ${timesWord(k)} по ${n}.`, en: `${shown[0].text} × ${shown[2].text} is ${k} ${k === 1 ? 'group' : 'groups'} of ${n}.` };
   if (k === 1) {
     const done = solved(shown, answer);
     return [
@@ -87,7 +87,7 @@ function missingFact(n, k) {
     answer: numberAnswer(k),
     viz: share(p, n),
     steps: [
-      step(shown, { ru: `Сколько раз взять ${n}, чтобы получить ${p}?`, en: `How many times ${n} makes ${p}?` }, { focus: ['q'] }),
+      step(shown, { ru: `Сколько раз взять ${n}, чтобы получить ${p}?`, en: `How many ${n}s make ${p}?` }, { focus: ['q'] }),
       step(moved, { ru: 'Неизвестный множитель: произведение делим на известный.', en: 'A missing factor: divide the product by the other one.' }, { focus: ['a'] }),
       step(done.tokens, calcSay(`${p} : ${n}`, k), { focus: ['r'], into: done.into, viz: share(p, n, 0) }),
     ],

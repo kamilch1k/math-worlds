@@ -30,6 +30,7 @@ export function createResultCard({ onAgain, onTopics }) {
     if (solve) lines.push(`${t('score')}: ${stats.score}`);
     if (timing.mode === 'endless') lines.push(`${t('time')}: ${formatClock(stats.time)}`);
     if (stats.best !== null) lines.push(`${t('record')}: ${recordText(stats.best, timing)}`);
+    if (stats.unranked) lines.push(t('unranked'));
     rows.replaceChildren(...lines.map((line) => el('div', 'row', line)));
     badge.textContent = t('newBest');
     badge.hidden = !stats.newBest;

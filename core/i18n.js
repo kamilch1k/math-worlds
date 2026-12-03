@@ -62,6 +62,7 @@ const STRINGS = {
     finish: 'Закончить',
     timeUp: 'Время вышло!',
     record: 'Рекорд',
+    unranked: 'С подсказкой рекорд не считается',
     yes: ['Верно!', 'Отлично!', 'Супер!', 'Класс!', 'Так держать!', 'Молодец!'],
   },
   en: {
@@ -125,6 +126,7 @@ const STRINGS = {
     finish: 'Finish',
     timeUp: 'Time’s up!',
     record: 'Record',
+    unranked: 'An answer was shown: no record this time',
     yes: ['Right!', 'Great!', 'Super!', 'Awesome!', 'Keep going!', 'Nice!'],
   },
 };

@@ -11,10 +11,10 @@ const POST_X = 0.85;
 
 const tag = (x, y, text, kind = 'name') => ({ kind, over: true, at: (out) => out.set(x, y, 0), text: () => [text()].filter(Boolean) });
 
-// The fact rows with one unit: the one measured on Earth, and the one measured elsewhere.
-function measured(facts, unit) {
-  const rows = (facts.problem?.data ?? []).filter((row) => row.unit.en === unit.en);
-  const earth = rows.find((row) => /Earth/.test(row.label.en));
+// The fact rows that name where they were measured: on Earth, and on the world stood on.
+function measured(facts) {
+  const rows = (facts.problem?.data ?? []).filter((row) => row.body);
+  const earth = rows.find((row) => row.body === 'earth');
   const there = rows.find((row) => row !== earth);
   return { earth: earth && parseValue(earth.value), there: there && parseValue(there.value) };
 }
@@ -43,7 +43,7 @@ export function createActions(group, astronaut) {
 
   function jump({ body, facts }) {
     const times = BODIES[body].jumpTimes ?? 1;
-    const given = measured(facts, UNITS.cm);
+    const given = measured(facts);
     const earth = given.earth ?? (given.there === undefined ? null : given.there / times);
     const there = given.there ?? (earth === null ? null : earth * times);
     const here = reading(facts, given.there, there);
@@ -72,7 +72,7 @@ export function createActions(group, astronaut) {
   // item: 'astronaut' on the plate, or the thing lying there while the astronaut watches.
   function weigh({ facts, item }) {
     const times = BODIES.moon.jumpTimes;
-    const given = measured(facts, UNITS.kg);
+    const given = measured(facts);
     const earth = given.earth ?? (given.there === undefined ? null : given.there * times);
     const moon = given.there ?? (earth === null ? null : earth / times);
     const home = reading(facts, given.earth, earth);

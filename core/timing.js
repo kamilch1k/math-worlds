@@ -48,6 +48,8 @@ export function roundTiming(topic, timing) {
 
 /** The next value up (direction 1) or down (-1) from `value`, on a round number. */
 export function stepValue(key, value, direction) {
+  // Below its smallest limit the per-example timer is off.
+  if (key === 'example' && direction < 0 && value <= CHOICES.example.min) return 0;
   const [, size] = CHOICES[key].steps.findLast(([from]) => from <= (direction > 0 ? value : value - 1)) ?? CHOICES[key].steps[0];
   const next = direction > 0 ? (Math.floor(value / size) + 1) * size : (Math.ceil(value / size) - 1) * size;
   return bounded(key, Math.max(CHOICES[key].min, next));

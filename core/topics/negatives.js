@@ -142,7 +142,8 @@ function walker() {
   const axis = coin() ? 'x' : 'y';
   const { a, sign, b } = negativeSum(GRID_RANGE);
   const { dir, intro } = AXES[axis];
-  const cells = counted(b, WORDS.cell);
+  const cellsMoved = (n) => counted(n, WORDS.cellTo);
+  const cells = cellsMoved(b);
   const A = signedText(a);
   return walkProblem({
     prompt: {
@@ -153,7 +154,12 @@ function walker() {
     a,
     sign,
     b,
-    talk: { unit: (n) => counted(n, WORDS.cell), dir, at: (value) => ({ ru: `мы в точке ${axis} = ${value}`, en: `we are at ${axis} = ${value}` }) },
+    talk: {
+      unit: (n) => counted(n, WORDS.cell),
+      move: cellsMoved,
+      dir,
+      at: (value) => ({ ru: `мы в точке ${axis} = ${value}`, en: `we are at ${axis} = ${value}` }),
+    },
     picture: (path) => coordsPicture([], path.map((value) => point(axis, value))),
   });
 }

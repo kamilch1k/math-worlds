@@ -87,7 +87,7 @@ function stillToGo() {
       en: `A ship flies from the Sun to ${PLANET[id].en}, ${speed} million km a day.`,
     },
     prompt: {
-      ru: `Сколько миллионов км ему останется через ${ruN(days, 'day')}?`,
+      ru: `Сколько миллионов км ему останется пролететь через ${ruN(days, 'day')}?`,
       en: `How many million km are left after ${enN(days, 'day')}?`,
     },
     data: [farRow(id), speedRow(speed)],

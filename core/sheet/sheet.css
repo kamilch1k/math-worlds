@@ -4,8 +4,8 @@
 
 @media (min-width: 860px) {
   .hud[data-screen='sheet'] .side { width: 420px; }
-  /* The staircase needs the room: the world keeps a strip on the left. */
-  .hud[data-screen='sheet'] .side:has(.sheet[data-view='whole']) { width: min(1040px, calc(100% - 240px)); }
+  /* No wider than the camera shifts aside for (core/hud.js), so the fact's object stays in sight beside it. */
+  .hud[data-screen='sheet'] .side:has(.sheet[data-view='whole']) { width: min(1040px, max(420px, calc(50% - 24px))); }
 }
 
 @media (max-width: 859px) {
@@ -114,6 +114,9 @@
 .sheet-score.good { color: var(--good); animation: pop-in 0.4s ease-out; }
 .sheet-actions { flex: 1 1 200px; max-width: 460px; display: flex; gap: 8px; }
 .sheet-actions button { flex: 1 1 0; min-width: 0; padding: 11px 6px; border-radius: 14px; font-size: 16px; line-height: 1.2; }
+@media (pointer: fine) {
+  .sheet-actions .sheet-enter { display: none; }
+}
 
 @media (max-width: 859px) {
   .side > .card.sheet { gap: 6px; padding: 10px; }

@@ -38,7 +38,8 @@ export function createSolar(stage, maps) {
   let blend = 1;
   let yaw = 0;
 
-  function show(spec, facts) {
+  // glide: the solar system was already on screen, so the planets move from where they stand.
+  function show(spec, facts, glide) {
     for (const id of ORDER) {
       const { root, light } = bodies[id];
       from[id].position.copy(root.position);
@@ -46,7 +47,7 @@ export function createSolar(stage, maps) {
       from[id].light.copy(light.value);
     }
     scene = SCENES[spec.kind](tools, spec, facts);
-    blend = group.visible && from.sun.radius > 0 ? 0 : 1;
+    blend = glide && from.sun.radius > 0 ? 0 : 1;
     for (const id of ORDER) bodies[id].fill.value = scene.fill;
     overlays.reset(scene.orbitsLit, scene.visible);
     if (scene.noOrbits) overlays.showOrbits(false);

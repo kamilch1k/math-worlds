@@ -6,6 +6,8 @@ export const WORDS = {
   step: { ru: ['шаг', 'шага', 'шагов'], en: ['step', 'steps'] },
   degree: { ru: ['градус', 'градуса', 'градусов'], en: ['degree', 'degrees'] },
   cell: { ru: ['клетка', 'клетки', 'клеток'], en: ['square', 'squares'] },
+  // 'проходишь 1 клетку': the accusative differs from the nominative only for 1.
+  cellTo: { ru: ['клетку', 'клетки', 'клеток'], en: ['square', 'squares'] },
 };
 
 // Russian picks one of three forms: 1 шаг, 2 шага, 5 шагов (and 11 шагов, 21 шаг).

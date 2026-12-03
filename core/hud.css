@@ -197,6 +197,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 
 /* Play card */
 .play { position: relative; display: flex; flex-direction: column; gap: 10px; }
+/* A card too full scrolls; its rows never squeeze into one another. */
+.play > * { flex-shrink: 0; }
 .stats { display: flex; justify-content: space-between; font-weight: 700; color: var(--muted); min-height: 22px; }
 .streak { color: var(--accent); }
 .prompt-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
@@ -286,6 +288,29 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
   .prompt-row { min-height: 36px; }
   .prompt { font-size: 16px; }
   .feedback { min-height: 20px; font-size: 16px; }
+}
+
+/* Short phones: a size down and a pad row less, so the card fits without scrolling and the picture above grows. */
+@media (max-width: 859px) and (max-height: 720px) {
+  .side > .card.play { gap: 5px; padding: 12px; }
+  .card.play .help-word { display: none; }
+  .card.play .prompt { font-size: 14px; line-height: 1.25; }
+  .card.play .problem { font-size: 32px; }
+  .card.play .answer { min-height: 40px; font-size: 26px; }
+  .card.play .answer.fraction { min-height: 2.25em; }
+  .card.play .feedback { min-height: 18px; font-size: 14px; }
+  .card.play .key { height: 38px; }
+  /* A story or a fraction or signed pad needs the score's line. */
+  .card.play:is(.storied, :has(.pad.wide)) .stats { display: none; }
+  /* ⌫, 0 and ✓ stand beside the digits. */
+  .pad:not(.wide) { grid-template-columns: repeat(4, 1fr); }
+  .pad:not(.wide) :is(.back, .zero, .ok) { grid-column: 4; }
+  .pad:not(.wide) .back { grid-row: 1; }
+  .pad:not(.wide) .zero { grid-row: 2; }
+  .pad:not(.wide) .ok { grid-row: 3; }
+  /* On a fraction or signed pad ✓ stands in a column of its own. */
+  .pad.wide { grid-template-columns: repeat(5, 1fr); }
+  .card.play .pad.wide .ok { grid-column: 5; grid-row: 1 / span 3; height: auto; }
 }
 
 /* Short wide windows (laptops) need the card padding and problem size phones get too. */

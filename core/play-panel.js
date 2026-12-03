@@ -9,7 +9,7 @@ import { createStory } from './story.js';
 const MAX_DIGITS = 4;
 const MINUS = '−';
 const NUMBER_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '⌫', '0', '✓'];
-const KEY_CLASS = { '✓': 'key ok', '⌫': 'key back', '/': 'key slash', [MINUS]: 'key sign' };
+const KEY_CLASS = { '✓': 'key ok', '⌫': 'key back', 0: 'key zero', '/': 'key slash', [MINUS]: 'key sign' };
 
 // Plain answers get a 3-wide pad; a fraction or signed answer adds its key on a 4-wide pad with ✓ along the bottom.
 function padKeys({ fraction, signed }) {
@@ -27,11 +27,12 @@ const samePad = (a, b) => a.fraction === b.fraction && a.signed === b.signed;
 
 /**
  * The card shown during a round: clocks, prompt, problem tokens, answer box and number pad.
- * onAnswer(value) gets the typed string ('7', '3/4', '-5'); onHelp() opens the explanation;
+ * onAnswer(value) gets the typed string ('7', '3/4', '-5'); onHelp() opens the explanation; onSkip() is a key
+ * pressed while the card holds a solved example (hold());
  * onPause(paused), onFinish() and onQuit() come from the clocks (core/play-clock.js).
  * A problem may add a story line, fact rows and a unit for its answer (see CONTRACTS.md).
  */
-export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit }) {
+export function createPlayPanel({ onAnswer, onSkip, onHelp, onPause, onFinish, onQuit }) {
   const root = el('section', 'card play');
 
   const clock = createPlayClock({ onPause, onFinish, onQuit });
@@ -63,6 +64,8 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
   let wordy = false;
   let kind = null;
   let value = '';
+  // The solved example stays on the card: keys only ask to move on.
+  let held = false;
 
   function buildPad(next) {
     kind = next;
@@ -93,6 +96,10 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
   }
 
   function press(key) {
+    if (held) {
+      onSkip();
+      return;
+    }
     if (key === '✓') {
       // Checking reads a plain hyphen-minus, as typed on a keyboard: '−5' goes out as '-5'.
       if (digits()) onAnswer(value.replace(MINUS, '-'));
@@ -115,15 +122,16 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
     if (root.hidden || root.classList.contains('paused') || event.target.closest('input, select')) return;
     const key = keyOf(event);
     if (!key) return;
-    press(key);
+    // A held-down Enter is one press, not a way past the next example's payoff.
+    if (!(event.repeat && key === '✓')) press(key);
     event.preventDefault();
   }
   window.addEventListener('keydown', onKey);
 
   function renderText() {
     prompt.textContent = problem?.prompt ? local(problem.prompt) : '';
-    // Beside a word problem's long question the button keeps only its bulb.
-    help.textContent = wordy ? '💡' : `💡 ${t('how')}`;
+    // The style sheet drops the word on the cards short of room.
+    help.replaceChildren('💡', el('span', 'help-word', ` ${t('how')}`));
     help.setAttribute('aria-label', t('how'));
     unit.textContent = problem?.unit ? local(problem.unit) : '';
   }
@@ -153,6 +161,7 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
     // line: the story of the problem's real object in the world, if it has one.
     setProblem(next, line) {
       if (!kind || !samePad(kind, padKind(next))) buildPad(padKind(next));
+      held = false;
       problem = next;
       renderTokens(problemRow, next.tokens);
       problemBox.setAttribute('aria-label', next.text);
@@ -197,10 +206,17 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
       say(`${typed} ${t('simplifyMore')}`, 'hint');
       clearValue();
     },
+    hold() {
+      held = true;
+    },
     reset() {
       setPaused(false);
+      held = false;
       feedback.textContent = '';
       feedback.className = 'feedback';
+      // A CSS animation left on a hidden card plays again when the card comes back.
+      pop.classList.remove('show');
+      root.classList.remove('flash-good', 'shake');
     },
   };
 }

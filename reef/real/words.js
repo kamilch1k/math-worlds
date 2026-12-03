@@ -31,7 +31,11 @@ const AREAS = {
 // Accusative: разложи 21 жемчужину в 2 раковины.
 const SHARES = {
   clams: { things: word('жемчужину жемчужины жемчужин', 'pearl pearls'), places: word('раковину раковины раковин', 'clam clams') },
-  rings: { things: word('звезду звезды звёзд', 'starfish starfish'), places: word('кольцо кольца колец', 'ring rings') },
+  rings: {
+    // «Морская звезда» is two words, so the forms are listed instead of split from one string.
+    things: { ru: ['морскую звезду', 'морские звезды', 'морских звёзд'], en: ['starfish', 'starfish'] },
+    places: word('кольцо кольца колец', 'ring rings'),
+  },
 };
 
 export function arrayStory(skin, rows, cols) {

@@ -7,6 +7,11 @@ import { createViz } from './viz/viz.js';
 import { createPictures } from './pictures.js';
 import { createSheetCheer } from './sheet/reactions.js';
 
+// A right answer's card stays while its real object celebrates, with the clocks standing: at most
+// MAX_HOLD seconds, and a key pressed after SKIP_AFTER moves on.
+const MAX_HOLD = 1.8;
+const SKIP_AFTER = 0.4;
+
 /**
  * Starts a world page. createWorld(stage) returns the world's hooks (all optional):
  *   update(dt, time), onMenu(), onRoundStart({ topic }), onProblem(problem), onExplainStep(step, index, problem),
@@ -22,13 +27,17 @@ export async function boot(createWorld, meta) {
   const sheetCheer = createSheetCheer(world);
   let round = null;
   let explained = null;
+  // Seconds the solved example has been held on the card, or null.
+  let held = null;
 
   const hud = createHud(meta, {
     onStart: start,
     onAnswer: answer,
+    onSkip: skipHold,
     onHelp() {
       if (!round || round.over) return;
-      explain(round.skip());
+      if (held !== null) skipHold();
+      else explain(round.skip());
     },
     onPause: setPaused,
     onFinish: finish,
@@ -56,7 +65,21 @@ export async function boot(createWorld, meta) {
     panel.setStats(round);
   }
 
+  // The held card gives way to the next example, or to the result if that was the last one.
+  function moveOn() {
+    if (held === null || !round || round.over) return;
+    held = null;
+    pictures.cut();
+    if (round.done) finish();
+    else nextProblem();
+  }
+
+  function skipHold() {
+    if (held >= SKIP_AFTER) moveOn();
+  }
+
   function start(topicId) {
+    held = null;
     round = new Round(topicId);
     hud.startRound(topicId);
     world.onRoundStart?.({ topic: topicById(topicId) });
@@ -85,6 +108,7 @@ export async function boot(createWorld, meta) {
 
   // The pause button: the example and its picture are hidden while the clocks stand.
   function setPaused(paused) {
+    moveOn();
     if (!round || round.over || round.paused === paused) return;
     round.paused = paused;
     panel.setPaused(paused);
@@ -112,6 +136,7 @@ export async function boot(createWorld, meta) {
   }
 
   function answer(value) {
+    moveOn();
     if (!round || round.over || round.paused) return;
     const result = round.answer(value);
     if (result.unreduced) {
@@ -124,9 +149,15 @@ export async function boot(createWorld, meta) {
     }
     sfx.correct(result.streak);
     panel.showCorrect(result);
-    pictures.solved(result.problem);
+    const celebrating = pictures.solved(result.problem);
     world.onCorrect?.(result);
-    advance(result.problem);
+    if (!celebrating) {
+      advance(result.problem);
+      return;
+    }
+    held = 0;
+    panel.hold();
+    panel.setStats(round);
   }
 
   function finish() {
@@ -141,6 +172,12 @@ export async function boot(createWorld, meta) {
     world.update?.(dt, time);
     pictures.update(dt);
     if (!round || round.over) return;
+    if (held !== null) {
+      // Real seconds: a slow device must not stretch the wait.
+      held += clockDt;
+      if (held >= MAX_HOLD || !pictures.playing) moveOn();
+      return;
+    }
     const event = round.tick(clockDt);
     if (event?.type === 'end') finish();
     else if (event?.type === 'expired') missed(event.result);

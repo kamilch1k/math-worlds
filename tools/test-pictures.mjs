@@ -81,6 +81,24 @@ const tests = {
     assert.deepEqual(taken(), ['a.clear', 'b.show']);
   },
 
+  'the card can wait for a right answer payoff, or cut it short'() {
+    const { pictures, taken } = stand();
+    pictures.show(fact('a', 3, 4));
+    assert.equal(pictures.solved(), true);
+    assert.equal(pictures.playing, true);
+    pictures.update(PAYOFF + 0.1);
+    assert.equal(pictures.playing, false);
+    pictures.show(fact('b', 2, 5));
+    pictures.solved();
+    pictures.cut();
+    assert.equal(pictures.playing, false);
+    pictures.show(fact('c', 2, 6));
+    assert.deepEqual(taken(), ['a.show', 'a.solved', 'a.clear', 'b.show', 'b.solved', 'b.clear', 'c.show']);
+    const plain = stand({ decline: true });
+    plain.pictures.show(fact('d', 2, 2));
+    assert.equal(plain.pictures.solved(), false, 'the tray picture does not hold the card');
+  },
+
   'an object answered before it came in never shows; a wrong answer brings it in'() {
     const { pictures, taken } = stand();
     pictures.show(fact('a', 3, 4));

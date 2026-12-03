@@ -235,7 +235,8 @@ export function createExplainer({ onStep, onClose }) {
       late = timedOut;
       steps = problem.steps;
       index = 0;
-      answerUnit = problem.unit;
+      // The box shows `unit`; after the answer it may agree with the number.
+      answerUnit = problem.solvedUnit ?? problem.unit;
       unit.textContent = answerUnit ? local(answerUnit) : '';
       // A word problem keeps its words on the card: the numbers in the lines come from them.
       const wordy = Boolean(problem.story || problem.data);

@@ -4,6 +4,7 @@ import {
   TIMES, DIVIDE, apply, num, op, eq, unknown, replace, solved, step, calcSay, lineText, numberAnswer, pick,
 } from '../kit.js';
 import { BODIES } from './data.js';
+import { countUnit } from './words.js';
 
 const LAST_LINE = 5; // a, sign, b, '=', '?'
 
@@ -56,6 +57,8 @@ export function astroProblem({ prompt, story = null, data = null, unit = null, c
     story,
     data,
     unit,
+    // The unit after the solved line: unlike `unit`, it may agree with the answer.
+    solvedUnit: unit?.noun ? countUnit(value, unit.noun) : unit,
     tokens: [unknown()],
     text: [story?.en, prompt.en, facts].filter(Boolean).join(' '),
     answer: numberAnswer(value),

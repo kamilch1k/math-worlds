@@ -10,13 +10,15 @@ import { createSheetScreen } from './sheet/screen.js';
 // Below this width the cards sit at the bottom instead of the right side.
 const WIDE_SCREEN = 860;
 const SAFE_GAP = 24;
-// Shifting the camera further than this (the whole times table is that wide) shows the edges of a world.
+// Shifting the camera further than this shows the edges of a world.
 const MAX_SIDE_SHARE = 0.5;
+// An Enter meant for the last example must not skip past the result card.
+const RESULT_ENTER_DELAY_MS = 800;
 const SCREENS = ['menu', 'play', 'explain', 'result', 'sheet'];
 
 /**
  * Builds the page overlay: top bar, topic menu, play card, explanation card, result card, fill-in table sheet.
- * handlers: onStart(topicId), onAnswer(value), onHelp(), onPause(paused), onFinish(), onExplainStep(step, i),
+ * handlers: onStart(topicId), onAnswer(value), onSkip(), onHelp(), onPause(paused), onFinish(), onExplainStep(step, i),
  * onExplainClose(), onMenu(), onSafeArea({ right, bottom }), onSheet(table | null), onSheetFact(problem | null);
  * sheetCheer is how the world answers the sheet (core/sheet/reactions.js).
  */
@@ -32,6 +34,7 @@ export function createHud(meta, handlers) {
   const menu = createMenu(meta, handlers.onStart, handlers.onSheet);
   const play = createPlayPanel({
     onAnswer: handlers.onAnswer,
+    onSkip: handlers.onSkip,
     onHelp: handlers.onHelp,
     onPause: handlers.onPause,
     onFinish: handlers.onFinish,
@@ -78,8 +81,10 @@ export function createHud(meta, handlers) {
   }
 
   window.addEventListener('langchange', render);
+  let resultAt = 0;
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && root.dataset.screen === 'result') handlers.onStart(menu.lastTopic());
+    if (event.key !== 'Enter' || event.repeat || root.dataset.screen !== 'result') return;
+    if (performance.now() - resultAt >= RESULT_ENTER_DELAY_MS) handlers.onStart(menu.lastTopic());
   });
 
   render();
@@ -107,6 +112,7 @@ export function createHud(meta, handlers) {
       explain.open(problem, timedOut);
     },
     showResult(stats) {
+      resultAt = performance.now();
       result.show(stats);
       show('result');
     },

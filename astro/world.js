@@ -54,6 +54,8 @@ export async function createWorld(stage) {
   let current = null;
   let pending = null;
   let hold = 0;
+  // An explanation has started and its last step, which writes the answer, has not run yet.
+  let untold = false;
 
   const setFor = (kind) => (kind === 'surface' ? surface : kind === 'system' ? systems : solar);
 
@@ -66,7 +68,7 @@ export async function createWorld(stage) {
     active = next;
     facts = factGate(problem);
     solar.clearGlow();
-    const view = next.show(spec, facts);
+    const view = next.show(spec, facts, flies);
     rig.go(view.camera, flies ? FLIGHT_SECONDS : 0);
     labels.set(view.labels);
     stage.bloomPass.strength = view.bloom;
@@ -89,6 +91,13 @@ export async function createWorld(stage) {
     pending = null;
     current = problem;
     present(problem.scene ?? FALLBACK_SCENE, problem);
+  }
+
+  // Writes the answer in the scene and lets it be seen before the next one comes in.
+  function tell() {
+    untold = false;
+    facts.reveal();
+    hold = CHEER_SECONDS;
   }
 
   rig.setInsets(() => card.insets());
@@ -133,9 +142,12 @@ export async function createWorld(stage) {
       startPlaying();
       fx.clear();
       hold = 0;
+      untold = false;
     },
     onProblem(problem) {
       startPlaying();
+      // The explanation was closed early: its answer is still due.
+      if (untold) tell();
       if (hold) pending = problem;
       else showProblem(problem);
     },
@@ -144,19 +156,19 @@ export async function createWorld(stage) {
       const last = index === problem.steps.length - 1;
       if (index === 0 || last) active.replay?.();
       if (active === solar) solar.glow(index > 0 ? 0.6 : 0);
+      untold = !last;
       if (last) {
         facts.reveal();
         fx.party(1);
       }
     },
     onCorrect() {
-      facts.reveal();
-      hold = CHEER_SECONDS;
+      tell();
       fx.flyBy();
       sounds.visit();
       surface.cheer();
     },
-    // The scene keeps its secrets even after a second miss: the explanation's last step tells them.
+    // The scene keeps its secrets even after a second miss: the explanation tells them.
     onWrong() {
       fx.comet();
       sounds.comet();

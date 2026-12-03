@@ -30,9 +30,12 @@ function sides(max) {
 // The right side of a 'P = …' or 'S = …' line becomes the answer.
 const result = (tokens, value) => replace(tokens, sideOf(tokens, false).map((t) => t.id), [num('r', value)]);
 
+// 'an 8 by 4', 'an 11 by 2': the article follows how the number is said (eight, eleven, eighteen).
+const an = (n) => (/^8|^1[18]$/.test(`${n}`) ? 'an' : 'a');
+
 function figurePrompt(what, a, b) {
   if (a === b) return { ru: `Найди ${what.ru} квадрата со стороной ${a}.`, en: `Find the ${what.en} of a square with side ${a}.` };
-  return { ru: `Найди ${what.ru} прямоугольника со сторонами ${a} и ${b}.`, en: `Find the ${what.en} of a ${a} by ${b} rectangle.` };
+  return { ru: `Найди ${what.ru} прямоугольника со сторонами ${a} и ${b}.`, en: `Find the ${what.en} of ${an(a)} ${a} by ${b} rectangle.` };
 }
 
 // P = a + b + a + b, then the shortcut 2 × (a + b), or 4 × a for a square.
@@ -118,7 +121,7 @@ function areaOfShape() {
   return problem({
     prompt: {
       ru: `Найди площадь фигуры из двух прямоугольников: ${w1} × ${h1} и ${w2} × ${h2}.`,
-      en: `Find the area of the shape made of a ${w1} × ${h1} and a ${w2} × ${h2} rectangle.`,
+      en: `Find the area of the shape made of ${an(w1)} ${w1} × ${h1} and ${an(w2)} ${w2} × ${h2} rectangle.`,
     },
     tokens: shown,
     answer: numberAnswer(s1 + s2),

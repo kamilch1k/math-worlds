@@ -271,7 +271,8 @@ Fixes:
   `{ type: 'expired', result }` when the example's own time ran out; `result` is a revealing miss
   (`{ correct: false, tries, revealed: true, timedOut: true, problem }`) and the round is already on the next example.
   `round.paused` stops every clock. `finish()` saves the record and returns
-  `{ solved, score, bestStreak, newBest, time, best, timing }`.
+  `{ solved, score, bestStreak, newBest, time, best, timing, unranked }`; `unranked` is a solve-N run with an example
+  given up (help, second miss, time ran out), which saves no record.
 - **Clock time.** `stage.onUpdate(fn(dt, time, clockDt))`: `dt` is capped for animations, `clockDt` follows real time
   (gaps over half a second do not count) and is what the round gets.
 
@@ -297,13 +298,15 @@ Topics `frac-simplify`, `frac-simplify-big` and `frac-gcd` are in `core/topics/s
   (`practiceId(numbers, kind)` in `core/topics/tables.js`). Each id keeps its own records.
 - **Sheet.** `core/sheet/`: `model.js` (settings, cells, scoring, learned tables, best times; no DOM), `screen.js`,
   `grid.js`, `keyboard.js`, `reactions.js`, `sheet.css`. HUD screen `sheet`; `mathWorld.openSheet(table | 'all' | null)`
-  opens it (null: the last one). Store keys: `sheet`, `sheetLearned`, `sheetTime.<table>[.to10][.x1]`.
+  opens it (null: the last one). Store keys: `sheet`, `sheetLearned`, `sheetTime.<table>[.to10][.x1][.mix]`.
+  A single table always runs from ×1 (its key always has `.x1`); only the whole table is a staircase.
 - **World hooks on the sheet.** The same hooks as a round, no new ones. Opening the screen calls
   `onRoundStart({ topic })` with `topic.id === 'sheet'`; right boxes call `onCorrect` (at most about 15 times a
   sheet, so a whole table does not spam); a Check with mistakes calls `onWrong` once (`revealed: true`); a full
   sheet calls `onRoundEnd` (`solved` = its boxes, `time`, `best` and `newBest` in seconds,
   `timing.mode === 'tasks'`). The next right box after that starts a new `onRoundStart`. Leaving calls `onMenu`.
-- **Safe area.** The camera never shifts sideways by more than half the screen, even under the whole table.
+- **Safe area.** The camera never shifts sideways by more than half the screen, and the whole-table card is no wider
+  than that.
 
 ## Extensions (core v8: real objects, word problems, page groups)
 
@@ -345,7 +348,10 @@ Everything else (adding, perimeter, balances, expressions…) never reaches `mak
 - **Order.** `show()` comes first; the others are only called on a shown object. A problem answered before its
   object's turn is dropped without any call.
 - **Hand-over.** After `solved()` / `reveal()` core waits the returned seconds (nothing returned: one frame), calls
-  `clear()` and then `show()`s the next object. A `wrong()` or explanation for the next one cuts the wait short.
+  `clear()` and then `show()`s the next object. After `reveal()` the next problem's card is already up, and a
+  `wrong()` or explanation for it cuts the wait short.
+- **Right answer.** After `solved()` the play card keeps the solved problem and the clocks stand until that wait is
+  over, 1.8 s at most; a key after 0.4 s cuts it. The next `onProblem` comes after that.
 - **Pause** is `clear()`, then `show()` again with the same story. **Quit and round end** (time up, Finish) are
   `clear()`. **Explanation** (help button, second miss, example timed out) is `step()` calls, then `clear()` when
   the card closes.
@@ -377,8 +383,10 @@ Optional problem fields (the astronomy topics use them):
 | `story` | `{ ru, en } \| null`, up to two sentences | above the question, on the play card and the explanation |
 | `data` | `[{ label: { ru, en }, value: '55', unit: { ru, en } }] \| null` | fact rows under the story |
 | `unit` | `{ ru, en } \| null` | in the answer box, and after the explanation's last line |
+| `solvedUnit` | `{ ru, en } \| null` | optional: replaces `unit` after the last line, agreeing with the answer |
 
 - `tokens` of just the `?` box hide the problem line; the steps then start on `calculation = ?`.
+- A fact row measured on a given world names it in `body` (`'earth'`, `'moon'`) for the jump and scales scenes.
 - A problem with `story` or `data` gets the compact card: the help button is only its bulb, and the card may take
   more of a phone screen.
 - A real object's `story` takes the same place above the example; keep it to one short line, as a phone card has

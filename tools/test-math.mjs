@@ -29,6 +29,9 @@ const STANDS_AT = {
   coords: (spec) => [spec.walker.x, spec.walker.y],
 };
 
+// Wording that has slipped before: '1 clam' after a verb of motion, '1 groups', 'a 8 by 4'.
+const BAD_WORDING = [/(?:на|проходишь|ещё) 1 клетка (?:вправо|влево|вверх|вниз)/, /(?<!\d)1 groups/, /\ba (?:8\d*|11|18)\b/];
+
 const failures = [];
 function check(ok, message, context) {
   if (!ok && failures.length < 40) failures.push(`${message}\n    ${JSON.stringify(context)}`);
@@ -230,6 +233,9 @@ function checkProblem(topic, problem) {
   else check(!answer.lowest, 'only reducing asks for lowest terms', context);
   check(PLAIN_FACTS.has(topic.id) || problem.steps !== null, 'topic needs steps', context);
   checkSteps(problem, context, signed);
+  const said = [problem.prompt, ...(problem.steps ?? []).map((s) => s.say)].flatMap((line) => (line ? [line.ru, line.en] : []));
+  const slip = said.find((line) => BAD_WORDING.some((pattern) => pattern.test(line)));
+  check(!slip, 'wrong wording', { ...context, slip });
   if (problem.steps) checkPictureAnswer(topic, problem, context);
   checkAnswers(problem, context);
 }

@@ -23,9 +23,12 @@ const jumpHeight = () => rand(JUMP.min, JUMP.max) * JUMP.unit;
 const surface = (body, action) => ({ kind: 'surface', body, action });
 const weighing = (item) => ({ ...surface('moon', 'weigh'), item });
 
+// A measured fact also names the world it was taken on, for the 3D scene.
+const measuredRow = (body, label, value, unit) => ({ ...row(label, value, unit), body });
+
 const moonRow = row({ ru: 'Луна: прыжок', en: 'Moon jumps' }, MOON, { ru: 'раз выше', en: 'times higher' });
 const marsRow = row({ ru: 'Марс: прыжок', en: 'Mars jumps' }, MARS, { ru: 'раза выше', en: 'times higher' });
-const earthJumpRow = (cm) => row({ ru: 'Прыжок на Земле', en: 'Jump on Earth' }, cm, UNITS.cm);
+const earthJumpRow = (cm) => measuredRow('earth', { ru: 'Прыжок на Земле', en: 'Jump on Earth' }, cm, UNITS.cm);
 const scaleRow = row({ ru: 'Луна: весы', en: 'Moon scales' }, MOON, { ru: 'раз меньше', en: 'times less' });
 
 const MOON_STORY = {
@@ -33,7 +36,7 @@ const MOON_STORY = {
   en: `The Moon pulls ${MOON} times weaker, so you jump ${MOON} times higher there.`,
 };
 const MARS_STORY = {
-  ru: `На Марсе прыгают почти в ${MARS} раза выше. Посчитаем ровно в ${MARS} раза.`,
+  ru: `На Марсе прыгают почти в ${MARS} раза выше. Будем считать, что ровно в ${MARS} раза.`,
   en: `On Mars you jump almost ${MARS} times higher. Let’s count exactly ${MARS}.`,
 };
 
@@ -63,10 +66,10 @@ function moonJumpBack() {
   return astroProblem({
     story: MOON_STORY,
     prompt: {
-      ru: `Астронавт подпрыгнул на Луне на ${cm} см, а как высоко он прыгнул бы так же на Земле?`,
+      ru: `Астронавт подпрыгнул на Луне на ${cm} см, а на какую высоту он подпрыгнул бы с той же силой на Земле?`,
       en: `An astronaut jumped ${cm} cm on the Moon, so how high would the same jump be on Earth?`,
     },
-    data: [row({ ru: 'Прыжок на Луне', en: 'Jump on the Moon' }, cm, UNITS.cm), moonRow],
+    data: [measuredRow('moon', { ru: 'Прыжок на Луне', en: 'Jump on the Moon' }, cm, UNITS.cm), moonRow],
     unit: UNITS.cm,
     calc: [cm, DIVIDE, MOON],
     say: { ru: `На Земле прыжок в ${MOON} раз ниже: делим.`, en: `On Earth the jump is ${MOON} times lower: divide.` },
@@ -123,11 +126,11 @@ function weighOnMoon() {
       ru: `${item.weighs.ru} на Земле ${kg} кг, а сколько покажут весы на Луне?`,
       en: `${item.weighs.en} ${kg} kg on Earth, so what will the scales show on the Moon?`,
     },
-    data: [row({ ru: 'На Земле', en: 'On Earth' }, kg, UNITS.kg), scaleRow],
+    data: [measuredRow('earth', { ru: 'На Земле', en: 'On Earth' }, kg, UNITS.kg), scaleRow],
     unit: UNITS.kg,
     calc: [kg, DIVIDE, MOON],
     say: { ru: `На Луне в ${MOON} раз меньше: делим.`, en: `The Moon shows ${MOON} times less: divide.` },
-    wrap: () => ({ ru: 'Меньше стали не вещи, а притяжение.', en: 'Nothing got smaller: only the pull did.' }),
+    wrap: () => ({ ru: 'Размер остался прежним: слабее стало только притяжение.', en: 'Nothing got smaller: only the pull did.' }),
     scene: weighing(item.on),
   });
 }
@@ -140,7 +143,7 @@ function weighBack() {
       ru: `Весы на Луне показали ${kg} кг, а что они показали бы на Земле?`,
       en: `The Moon scales showed ${kg} kg, so what would they show on Earth?`,
     },
-    data: [row({ ru: 'На Луне', en: 'On the Moon' }, kg, UNITS.kg), scaleRow],
+    data: [measuredRow('moon', { ru: 'На Луне', en: 'On the Moon' }, kg, UNITS.kg), scaleRow],
     unit: UNITS.kg,
     calc: [kg, TIMES, MOON],
     say: { ru: `На Земле в ${MOON} раз больше: умножаем.`, en: `Earth shows ${MOON} times more: multiply.` },

@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {
   WHOLE, DEFAULT_SHEET, normalizeSheet, loadSheet, saveSheet, canShuffle, createRun, isRight, score,
-  typeInto, nextEmpty, nextTable, loadLearned, timeKey, bestTime, completeRun,
+  typeInto, nextEmpty, nextTable, loadLearned, timeKey, bestTime, completeRun, pickedPatch,
 } from '../core/sheet/model.js';
 import { createSheetCheer, reactEvery, REACTIONS_PER_SHEET } from '../core/sheet/reactions.js';
 import { topicById, makeProblem } from '../core/math.js';
@@ -22,11 +22,21 @@ const fill = (run) => run.cells.filter((cell) => cell.hidden).map((cell) => type
 const RUNS = 200;
 
 const tests = {
-  'a table starts at its square, or at ×1, and goes to 9 or 10'() {
-    assert.deepEqual(facts(createRun(sheet({ table: 7 }))), ['7x7', '7x8', '7x9']);
-    assert.deepEqual(facts(createRun(sheet({ table: 7, limit: 10 }))), ['7x7', '7x8', '7x9', '7x10']);
-    assert.equal(createRun(sheet({ table: 7, fromOne: true })).cells.length, 9);
-    assert.equal(createRun(sheet({ table: 3, fromOne: true, limit: 10 })).cells[0].b, 1);
+  'one table runs from ×1 to 9 or 10, so learning it covers every fact'() {
+    for (let table = 1; table <= 9; table += 1) {
+      const run = createRun(sheet({ table }));
+      assert.deepEqual(facts(run), Array.from({ length: 9 }, (_, i) => `${table}x${i + 1}`));
+    }
+    assert.equal(createRun(sheet({ table: 10, limit: 10 })).cells.length, 10);
+  },
+
+  'a table picked in the menu opens at the look step, ×10 on the longer sheet'() {
+    storage.clear();
+    assert.deepEqual(saveSheet(pickedPatch(10, 9)), sheet({ table: 10, limit: 10 }));
+    assert.deepEqual(saveSheet(pickedPatch(3, 10)), sheet({ table: 3, limit: 10 }));
+    saveSheet({ limit: 9, step: 'memory' });
+    assert.deepEqual(saveSheet(pickedPatch(3, 9)), sheet({ table: 3 }));
+    assert.equal(pickedPatch(WHOLE, 9).limit, 9);
   },
 
   'the whole table is a staircase of one column per number'() {
@@ -66,19 +76,20 @@ const tests = {
 
   'typing scores a box once, moves to the next empty one and completes the sheet'() {
     const run = createRun(sheet({ table: 6, step: 'memory' }));
-    assert.deepEqual(typeInto(run, 0, '3'), { right: false, first: false, complete: false });
-    assert.deepEqual(typeInto(run, 0, '36'), { right: true, first: true, complete: false });
-    assert.equal(typeInto(run, 0, '36').first, false);
+    // Box i holds 6 × (i + 1).
+    assert.deepEqual(typeInto(run, 5, '3'), { right: false, first: false, complete: false });
+    assert.deepEqual(typeInto(run, 5, '36'), { right: true, first: true, complete: false });
+    assert.equal(typeInto(run, 5, '36').first, false);
     assert.equal(score(run), 1);
-    assert.equal(nextEmpty(run, 0), 1);
-    typeInto(run, 1, '99');
-    assert.equal(nextEmpty(run, 0), 2, 'a filled box, even a wrong one, is not empty');
-    assert.equal(nextEmpty(run, 3), 2, 'goes round to the top');
-    typeInto(run, 2, '48');
-    assert.equal(typeInto(run, 3, '54').complete, false, 'one box is still wrong');
-    assert.equal(nextEmpty(run, 3), -1);
-    assert.equal(typeInto(run, 1, '42').complete, true);
-    assert.equal(score(run), 4);
+    assert.equal(nextEmpty(run, 5), 6);
+    typeInto(run, 6, '99');
+    assert.equal(nextEmpty(run, 5), 7, 'a filled box, even a wrong one, is not empty');
+    assert.equal(nextEmpty(run, 8), 0, 'goes round to the top');
+    for (const i of [0, 1, 2, 3, 4, 7]) typeInto(run, i, String(6 * (i + 1)));
+    assert.equal(typeInto(run, 8, '54').complete, false, 'one box is still wrong');
+    assert.equal(nextEmpty(run, 8), -1);
+    assert.equal(typeInto(run, 6, '42').complete, true);
+    assert.equal(score(run), 9);
     for (const typed of ['', 'x', '36a', '0036']) assert.equal(isRight({ typed, answer: 36 }), false, typed);
   },
 
@@ -121,11 +132,16 @@ const tests = {
     assert.equal(bestTime(memory), 9);
   },
 
-  'times are kept per table and per size of sheet'() {
-    const keys = [sheet({ table: 3 }), sheet({ table: 4 }), sheet({ table: 3, limit: 10 }),
-      sheet({ table: 3, fromOne: true }), sheet({ table: WHOLE })].map(timeKey);
+  'times are kept per table, size and order of sheet'() {
+    const memory = (patch) => sheet({ step: 'memory', ...patch });
+    const keys = [memory({ table: 3 }), memory({ table: 4 }), memory({ table: 3, limit: 10 }),
+      memory({ table: 3, shuffle: true }), memory({ table: WHOLE }), memory({ table: WHOLE, fromOne: true })].map(timeKey);
     assert.equal(new Set(keys).size, keys.length);
-    assert.equal(timeKey(sheet({ table: 3, shuffle: true })), timeKey(sheet({ table: 3 })));
+    // A single table always runs from ×1, and the whole table is never shuffled.
+    assert.equal(timeKey(memory({ table: 3, fromOne: true })), timeKey(memory({ table: 3 })));
+    assert.equal(timeKey(memory({ table: WHOLE, shuffle: true })), timeKey(memory({ table: WHOLE })));
+    // Times of the old one-table sheets, which started at the square, are not carried over.
+    assert.notEqual(timeKey(memory({ table: 3 })), 'sheetTime.3');
   },
 
   'the whole table from memory learns every table'() {

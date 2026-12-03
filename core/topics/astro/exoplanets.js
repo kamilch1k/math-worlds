@@ -22,11 +22,12 @@ function yearsOf(system, maxCount, planet = {
   ru: `Планета ${SYSTEMS[system].name.ru}`, en: SYSTEMS[system].name.en,
 }) {
   const count = rand(2, maxCount);
-  const length = SYSTEMS[system].yearDays;
+  const { yearDays: length, suns } = SYSTEMS[system];
+  const circled = suns === 2 ? { ru: 'обе свои звезды', en: 'its two stars' } : { ru: 'свою звезду', en: 'its star' };
   return see(system, {
     story: {
-      ru: `${planet.ru} делает круг у своей звезды за ${ruN(length, 'day')}.`,
-      en: `${planet.en} goes round its star in ${enN(length, 'day')}.`,
+      ru: `${planet.ru} облетает ${circled.ru} за ${ruN(length, 'day')}.`,
+      en: `${planet.en} goes round ${circled.en} in ${enN(length, 'day')}.`,
     },
     prompt: {
       ru: `Сколько земных дней займут ${ruN(count, 'lap')}?`,
@@ -144,7 +145,7 @@ function proximaLaps() {
   const total = yearDays * count;
   return see('proxima', {
     story: {
-      ru: `Планета у Проксимы Центавра делает круг за ${ruN(yearDays, 'day')}. Прошло ${ruN(total, 'day')}.`,
+      ru: `Планета у Проксимы Центавра облетает свою звезду за ${ruN(yearDays, 'day')}. Прошло ${ruN(total, 'day')}.`,
       en: `A planet of Proxima Centauri goes round it in ${enN(yearDays, 'day')}. ${enN(total, 'day')} have passed.`,
     },
     prompt: { ru: 'Сколько кругов сделала планета?', en: 'How many laps has the planet made?' },
@@ -159,13 +160,13 @@ function marsAgainstKepler16() {
   const { yearDays, name } = SYSTEMS.kepler16;
   return see('kepler16', {
     prompt: {
-      ru: `На сколько дней год на Марсе длиннее, чем 2 года на ${name.ru}?`,
-      en: `How many days longer is a year on Mars than 2 years on ${name.en}?`,
+      ru: `На сколько дней год на Марсе длиннее, чем год на ${name.ru}?`,
+      en: `How many days longer is a year on Mars than a year on ${name.en}?`,
     },
     data: [dayRow('Год на Марсе', 'Year on Mars', MARS_YEAR), dayRow(`Год на ${name.ru}`, `Year on ${name.en}`, yearDays)],
     unit: answerUnit('day'),
-    calc: [MARS_YEAR, MINUS, yearDays, TIMES, 2],
-    say: { ru: 'Сначала два тамошних года, потом разница.', en: 'First two of their years, then the difference.' },
+    calc: [MARS_YEAR, MINUS, yearDays],
+    say: { ru: 'Из длинного года вычитаем короткий.', en: 'Take the short year away from the long one.' },
   });
 }
 
@@ -182,7 +183,7 @@ function twoSunsets() {
       en: `How many sunsets will you see in ${enN(evenings, 'evening')}?`,
     },
     data: [row({ ru: 'Солнц на небе', en: 'Suns in the sky' }, suns, NO_UNIT)],
-    unit: { ru: 'закатов', en: 'sunsets' },
+    unit: answerUnit('sunset'),
     calc: [evenings, TIMES, suns],
     say: { ru: 'Каждый вечер бывает два заката: умножаем.', en: 'There are two sunsets each evening: multiply.' },
   });
@@ -283,7 +284,7 @@ function windTime() {
   const km = windKmMin * rand(2, 7);
   return see('hd189733b', {
     story: {
-      ru: `Представь: ветер на ${name.ru} несёт воздушный шар на ${windKmMin} км в минуту.`,
+      ru: `Представь: ветер на ${name.ru} несёт воздушный шар со скоростью ${windKmMin} км в минуту.`,
       en: `Imagine the wind on ${name.en} carrying a balloon ${windKmMin} km a minute.`,
     },
     prompt: { ru: `За сколько минут шар пролетит ${km} км?`, en: `How many minutes will it take to fly ${km} km?` },

@@ -54,7 +54,34 @@ const tests = {
     assert.equal(stepValue('count', 1, -1), 1);
     assert.equal(stepValue('example', 0, 1), 3);
     assert.equal(stepValue('example', 15, -1), 10);
-    assert.equal(stepValue('example', 3, -1), 3);
+    assert.equal(stepValue('example', 4, -1), 3);
+    assert.equal(stepValue('example', 3, -1), 0, 'below the smallest limit is off');
+    assert.equal(stepValue('example', 0, -1), 0);
+  },
+
+  'a solve-N run with an example given up keeps no record'() {
+    const solve = timing({ mode: 'solve', count: 2, example: 3 });
+    const giveUps = [(round) => round.skip(), (round) => [wrong(round), wrong(round)], (round) => round.tick(4)];
+    for (const giveUp of giveUps) {
+      storage.clear();
+      const round = new Round('add10', solve);
+      giveUp(round);
+      right(round);
+      right(round);
+      const stats = round.finish();
+      assert.deepEqual([stats.newBest, stats.unranked, stats.best], [false, true, null]);
+      assert.equal(bestRecord('add10', solve), null);
+    }
+    const clean = new Round('add10', solve);
+    wrong(clean);
+    right(clean);
+    right(clean);
+    assert.equal(clean.finish().newBest, true, 'one miss that was put right still counts');
+    // Scores are not affected: giving up earns no points there.
+    const countdown = new Round('add10', timing({}));
+    countdown.skip();
+    right(countdown);
+    assert.equal(countdown.finish().newBest, true);
   },
 
   'clock text'() {

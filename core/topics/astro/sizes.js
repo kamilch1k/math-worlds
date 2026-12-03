@@ -52,7 +52,7 @@ function together() {
   const three = Array.from({ length: 3 }, () => rest.splice(rand(0, rest.length - 1), 1)[0]);
   const [a, b, c] = three;
   return astroProblem({
-    story: { ru: 'Три планеты встали в ряд, бок к боку.', en: 'Three planets stand in a row, side by side.' },
+    story: { ru: 'Три планеты встали в ряд, бок о бок.', en: 'Three planets stand in a row, side by side.' },
     prompt: {
       ru: `Какой ширины ряд из ${PLANET[a].gen}, ${PLANET[b].gen} и ${PLANET[c].gen}?`,
       en: `How wide is the row of ${PLANET[a].en}, ${PLANET[b].en} and ${PLANET[c].en}?`,
