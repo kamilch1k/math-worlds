@@ -2,10 +2,10 @@ import { el, button, replayClass } from './dom.js';
 import { t, local } from './i18n.js';
 import { sfx } from './sound.js';
 import { renderTokens, tokenLine, fitLine } from './tokens.js';
+import { createPlayClock } from './play-clock.js';
 
 // Longest number the kid can type; a fraction allows this many digits on each side of '/'.
 const MAX_DIGITS = 4;
-const LOW_TIME = 10;
 const MINUS = '−';
 const NUMBER_KEYS = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '⌫', '0', '✓'];
 const KEY_CLASS = { '✓': 'key ok', '⌫': 'key back', '/': 'key slash', [MINUS]: 'key sign' };
@@ -25,15 +25,14 @@ function padKind(problem) {
 const samePad = (a, b) => a.fraction === b.fraction && a.signed === b.signed;
 
 /**
- * The card shown during a round: timer, prompt, problem tokens, answer box and number pad.
- * onAnswer(value) gets the typed string ('7', '3/4', '-5'); onHelp() opens the explanation.
+ * The card shown during a round: clocks, prompt, problem tokens, answer box and number pad.
+ * onAnswer(value) gets the typed string ('7', '3/4', '-5'); onHelp() opens the explanation;
+ * onPause(paused), onFinish() and onQuit() come from the clocks (core/play-clock.js).
  */
-export function createPlayPanel({ onAnswer, onHelp }) {
+export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit }) {
   const root = el('section', 'card play');
 
-  const timeBar = el('div', 'time-bar');
-  const timeFill = el('div', 'time-fill');
-  timeBar.append(timeFill);
+  const clock = createPlayClock({ onPause, onFinish, onQuit });
   const stats = el('div', 'stats');
   const score = el('div', 'stat');
   const streak = el('div', 'stat streak');
@@ -52,7 +51,7 @@ export function createPlayPanel({ onAnswer, onHelp }) {
   const feedback = el('div', 'feedback');
   const pad = el('div', 'pad');
 
-  root.append(timeBar, stats, promptRow, problemBox, answerWrap, feedback, pad);
+  root.append(clock.row, stats, promptRow, problemBox, answerWrap, feedback, pad, clock.cover);
 
   let problem = null;
   let kind = null;
@@ -106,7 +105,7 @@ export function createPlayPanel({ onAnswer, onHelp }) {
   }
 
   function onKey(event) {
-    if (root.hidden || event.target.closest('input, select')) return;
+    if (root.hidden || root.classList.contains('paused') || event.target.closest('input, select')) return;
     const key = keyOf(event);
     if (!key) return;
     press(key);
@@ -128,8 +127,19 @@ export function createPlayPanel({ onAnswer, onHelp }) {
     replayClass(feedback, 'show');
   }
 
+  function clearValue() {
+    value = '';
+    renderValue();
+  }
+
+  function setPaused(paused) {
+    root.classList.toggle('paused', paused);
+    clock.setPaused(paused);
+  }
+
   return {
     root,
+    setPaused,
     setProblem(next) {
       if (!kind || !samePad(kind, padKind(next))) buildPad(padKind(next));
       problem = next;
@@ -139,14 +149,14 @@ export function createPlayPanel({ onAnswer, onHelp }) {
       help.hidden = !next.steps;
       promptRow.classList.toggle('empty', !next.prompt && !next.steps);
       renderText();
-      value = '';
-      renderValue();
+      clearValue();
     },
     setStats(round) {
-      timeFill.style.transform = `scaleX(${round.remaining()})`;
-      timeBar.classList.toggle('low', round.timed && round.timeLeft < LOW_TIME);
-      timeBar.classList.toggle('steps', !round.timed);
-      const progress = round.timed ? '' : `${Math.min(round.index + 1, round.tasks)} / ${round.tasks} · `;
+      clock.update(round);
+      const { mode, count, tasks } = round.timing;
+      let progress = '';
+      if (mode === 'solve') progress = `${round.solved} / ${count} · `;
+      if (mode === 'tasks') progress = `${Math.min(round.index + 1, tasks)} / ${tasks} · `;
       score.textContent = `${progress}${t('score')}: ${round.score}`;
       streak.textContent = round.streak > 1 ? `${t('streak')} ×${round.streak}` : '';
     },
@@ -158,12 +168,18 @@ export function createPlayPanel({ onAnswer, onHelp }) {
       replayClass(root, 'flash-good');
     },
     showWrong(result) {
-      say(result.revealed ? `${t('answerWas')}: ${result.problem.full}` : t('tryAgain'), 'bad');
-      value = '';
-      renderValue();
+      const shown = `${result.timedOut ? '⏰ ' : ''}${t('answerWas')}: ${result.problem.full}`;
+      say(result.revealed ? shown : t('tryAgain'), 'bad');
+      clearValue();
       replayClass(root, 'shake');
     },
+    // The typed fraction is right but not reduced to the end: name it and let the kid go on.
+    showUnreduced(typed) {
+      say(`${typed} ${t('simplifyMore')}`, 'hint');
+      clearValue();
+    },
     reset() {
+      setPaused(false);
       feedback.textContent = '';
       feedback.className = 'feedback';
     },

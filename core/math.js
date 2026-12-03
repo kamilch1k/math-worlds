@@ -2,6 +2,7 @@
 // Problem, token, step and picture shapes are in core/CONTRACTS.md.
 import { ARITH_TOPICS } from './topics/arith.js';
 import { FRACTION_TOPICS } from './topics/fractions.js';
+import { SIMPLIFY_TOPICS } from './topics/simplify.js';
 import { EQUATION_TOPICS } from './topics/equations.js';
 import { EXPRESSION_TOPICS } from './topics/expressions.js';
 import { GEOMETRY_TOPICS } from './topics/geometry.js';
@@ -20,7 +21,8 @@ export const GROUPS = [
 
 // Ids are stable: best scores are saved under them.
 export const TOPICS = [
-  ...ARITH_TOPICS, ...FRACTION_TOPICS, ...EQUATION_TOPICS, ...EXPRESSION_TOPICS, ...GEOMETRY_TOPICS, ...NEGATIVE_TOPICS,
+  ...ARITH_TOPICS, ...FRACTION_TOPICS, ...SIMPLIFY_TOPICS, ...EQUATION_TOPICS, ...EXPRESSION_TOPICS,
+  ...GEOMETRY_TOPICS, ...NEGATIVE_TOPICS,
 ];
 
 export function topicById(id) {
@@ -53,11 +55,24 @@ function parseInput(input) {
   return match ? { n: Number(match[1]), d: Number(match[2]), whole: false, negative: false } : null;
 }
 
-/** Number answers must match exactly; fractions match by value (6/8 for 3/4, 1 for 4/4). */
+const sameValue = (value, answer) => value.n * answer.d === answer.n * value.d;
+
+/**
+ * Number answers must match exactly; fractions match by value (6/8 for 3/4, 1 for 4/4),
+ * except a `lowest` answer, which only counts fully reduced.
+ */
 export function checkAnswer(problem, input) {
   const value = parseInput(input);
   const { answer } = problem;
   if (!value || value.d === 0 || (value.negative && !answer.signed)) return false;
   if (answer.kind === 'number') return value.whole && value.n === answer.value;
-  return value.n * answer.d === answer.n * value.d;
+  if (answer.lowest) return value.n === answer.n && value.d === answer.d;
+  return sameValue(value, answer);
+}
+
+/** The right value for a `lowest` answer that can still be reduced (6/9 for 2/3): not a miss. */
+export function canSimplifyMore(problem, input) {
+  const value = parseInput(input);
+  const { answer } = problem;
+  return Boolean(answer.lowest && value && value.d !== 0 && sameValue(value, answer)) && !checkAnswer(problem, input);
 }

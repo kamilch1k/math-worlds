@@ -2,6 +2,7 @@
 // Answers are recomputed independently by parsing each line's text and evaluating it exactly.
 import { GROUPS, TOPICS, topicById, makeProblem, checkAnswer } from '../core/math.js';
 import { checkVizSpec, cellCount } from './viz-spec-checks.mjs';
+import { checkSimplify, SIMPLIFY_IDS } from './simplify-checks.mjs';
 import { TABLE_NUMBERS, LEARN_TASKS } from '../core/topics/tables.js';
 
 const RUNS = 300;
@@ -10,7 +11,7 @@ const MAX_STEPS = 5;
 const ROLES = new Set(['num', 'op', 'eq', 'x', 'q', 'coef', 'frac', 'paren']);
 const LEGACY_IDS = ['add10', 'sub10', 'add20', 'sub20', 'add100', 'sub100', 'missing', 'times', 'divide', 'mix'];
 const PLAIN_FACTS = new Set(['add10', 'sub10', 'times', 'divide', 'mix', 'add100', 'sub100']);
-const FRACTION_ANSWERS = new Set(['frac-read', 'frac-add', 'frac-sub', 'frac-add-diff']);
+const FRACTION_ANSWERS = new Set(['frac-read', 'frac-add', 'frac-sub', 'frac-add-diff', 'frac-simplify', 'frac-simplify-big']);
 const SIGNED_GROUP = 'neg';
 // A number token: an optional own sign ('− 5'), then the number; signed topics also write −4 and (−4).
 const NUMBER_TEXT = /^(?:[+−×:] )?\d+$/;
@@ -86,8 +87,13 @@ function evaluate(text, unknown) {
 
 const answerValue = (answer) => (answer.kind === 'number' ? rational(answer.value) : rational(answer.n, answer.d));
 
-// Whole-line text without spaces, built here from tokens on its own.
-const squash = (tokens) => tokens.map((t) => (t.role === 'frac' ? t.frac.join('/') : t.text)).join('').replace(/\s+/g, '');
+// Whole-line text without spaces, built here from tokens on its own. A fraction being reduced
+// (`by`) is (12:6)/(18:6).
+function tokenText(token) {
+  if (token.role !== 'frac') return token.text;
+  return (token.by === undefined ? token.frac : token.frac.map((part) => `(${part}:${token.by})`)).join('/');
+}
+const squash = (tokens) => tokens.map(tokenText).join('').replace(/\s+/g, '');
 
 function lineHolds(tokens, answer) {
   const text = squash(tokens);
@@ -106,6 +112,7 @@ function checkTokens(tokens, context, signed) {
     check(ROLES.has(token.role), `bad role ${token.role}`, context);
     if (token.role === 'frac') {
       check(token.frac.length === 2 && token.frac.every((v) => v === '?' || (Number.isInteger(v) && v >= 0)), 'bad fraction token', context);
+      check(token.by === undefined || token.by === '?' || (Number.isInteger(token.by) && token.by > 1), 'bad divisor', context);
     } else {
       check(typeof token.text === 'string' && token.text.length > 0, 'token without text', context);
     }
@@ -130,7 +137,7 @@ function answerShown(tokens, answer) {
   if (tokens.some((t) => t.frac && t.frac.includes('?'))) return false;
   if (answer.kind === 'fraction') return tokens.some((t) => t.frac && t.frac[0] === answer.n && t.frac[1] === answer.d);
   const text = shown(answer.value);
-  return tokens.some((t) => (t.role === 'num' && t.text === text) || (t.frac && t.frac.includes(answer.value)));
+  return tokens.some((t) => (t.role === 'num' && t.text === text) || t.by === answer.value || t.frac?.includes(answer.value));
 }
 
 function checkSteps(problem, context, signed) {
@@ -171,7 +178,8 @@ function checkAnswers(problem, context) {
     no(`${answer.value * 2}/2`);
   } else {
     yes(`${answer.n}/${answer.d}`);
-    yes(`${answer.n * 2}/${answer.d * 2}`);
+    // Only a `lowest` answer refuses an equal fraction (checked by simplify-checks.mjs).
+    if (!answer.lowest) yes(`${answer.n * 2}/${answer.d * 2}`);
     if (answer.n % answer.d === 0) yes(String(answer.n / answer.d));
     no(`${answer.n + 1}/${answer.d}`);
     no(`${answer.n}/`);
@@ -218,6 +226,8 @@ function checkProblem(topic, problem) {
   }
   if (topic.id === 'frac-of') check(gcd(...problem.tokens[0].frac) === 1, 'fraction is not in lowest terms', context);
   checkViz(problem.viz, answer, context);
+  if (SIMPLIFY_IDS.has(topic.id)) checkSimplify(problem, (ok, what) => check(ok, what, context));
+  else check(!answer.lowest, 'only reducing asks for lowest terms', context);
   check(PLAIN_FACTS.has(topic.id) || problem.steps !== null, 'topic needs steps', context);
   checkSteps(problem, context, signed);
   if (problem.steps) checkPictureAnswer(topic, problem, context);
@@ -227,8 +237,9 @@ function checkProblem(topic, problem) {
 check(new Set(TOPICS.map((t) => t.id)).size === TOPICS.length, 'topic ids repeat', {});
 for (const id of LEGACY_IDS) check(topicById(id).id === id, `legacy topic ${id} missing`, {});
 // Times tables live outside TOPICS: one learn topic per number and practice sets of any numbers.
-const TABLE_IDS = [...TABLE_NUMBERS.map((n) => `learn-${n}`), ...TABLE_NUMBERS.map((n) => `table-${n}`), 'table-2-3-7', 'table-1-10'];
-for (const id of ['learn-0', 'learn-11', 'table-', 'table-3-12']) check(topicById(id).id !== id, `bad table id ${id} accepted`, {});
+const TABLE_IDS = [...TABLE_NUMBERS.map((n) => `learn-${n}`), ...TABLE_NUMBERS.map((n) => `table-${n}`), 'table-2-3-7', 'table-1-10',
+  'table-1-missing', 'table-10-missing', 'table-1-divide', 'table-4-9-divide', 'table-2-10-mix'];
+for (const id of ['learn-0', 'learn-11', 'table-', 'table-3-12', 'table-3-product', 'table-12-mix']) check(topicById(id).id !== id, `bad table id ${id} accepted`, {});
 
 function runTopic(topic) {
   check(GROUPS.some((g) => g.id === topic.group), 'topic group missing', { id: topic.id });

@@ -1,11 +1,13 @@
 # Math Worlds
 
-Quick-fire maths for kids (the Math Rush loop: pick a topic, 90-second round, type answers),
+Quick-fire maths for kids (the Math Rush loop: pick a topic, play a round, type answers),
 set in small 3D worlds that react to every answer. Static site, no build step, hosted on GitHub Pages.
 
 Topics come in seven menu groups: adding and taking away (`count`), times and dividing (`muldiv`),
-fractions (`frac`), equations (`eq`), order of operations (`expr`), geometry: area and perimeter (`geo`),
-and negative numbers on a scale, coordinates and temperature (`neg`). Most problems have a step-by-step
+fractions (`frac`, with reducing: simplify a fraction, simplify bigger ones, find the biggest common divisor;
+only lowest terms count, and an equal but unreduced answer just asks to go on), equations (`eq`),
+order of operations (`expr`), geometry: area and perimeter (`geo`), and negative numbers on a scale,
+coordinates and temperature (`neg`). Most problems have a step-by-step
 animated explanation and a 3D picture.
 
 | Folder | World |
@@ -17,15 +19,48 @@ animated explanation and a 3D picture.
 
 Sound starts off on every page; turn it on with the gear button (remembered in localStorage).
 
+## Timers
+
+The **Timer** button in the topic menu sets how a round runs; the choice is remembered.
+
+| Setting | Choices | Record |
+| --- | --- | --- |
+| Countdown | 0:30, 1:00, 1:30 (default), 2:00, 3:00, 5:00, or 0:10 to 30:00 | best score |
+| Solve N | 10, 20, 30, 50, or 1 to 200 right answers; the clock counts up | fastest time |
+| No timer | endless, until the Finish button | best score |
+| Seconds per example | off (default), 5, 10, 15, 30, or 3 to 120 | |
+
+An example whose own time runs out counts as missed: the answer is shown (with the explanation, if the topic
+has one). The pause button stops every clock and hides the example. Every combination keeps its own record;
+the default one uses the same key as before. Learning a table always has 20 examples and no clock.
+
+## Times tables
+
+The **×** tab has the times-table picker: tap numbers ×1…×10, then
+
+- **Learn** one table (20 examples in order, then shuffled, no clock);
+- **Practise** the chosen tables as a timed round. The question type is remembered: product (`3×4=?`),
+  missing factor (`3×?=12`), related division (`12:3=?`) or mixed; each keeps its own records;
+- **Fill the table**, a sheet as in Math Rush: one table or the whole table (a column per number, each from its
+  square) in three steps: look, fill the gaps (half the boxes), from memory. A right box turns green and moves on
+  to the next empty one; Check shows the mistakes and Peek the answers. Options: shuffled order, tables up to 10
+  instead of 9, start at ×1 instead of the square. From memory has a stopwatch and a best time per table, and a
+  full sheet without peeking marks the table as learned (✓).
+
+The world answers a right box and celebrates a finished sheet; on a long sheet it answers only some boxes.
+
 ## Layout
 
 - `core/` shared by every world: the topic registry (`math.js`) and topics (`topics/`), the round and
-  scoring (`round.js`), the HUD (`hud.js`, `menu.js`, `play-panel.js`, `explain.js`, `tokens.js`,
-  `settings-panel.js`, `hud.css`), 3D problem pictures (`viz/`), synth sound (`sound.js`),
+  scoring (`round.js`) with its timer settings (`timing.js`), the HUD (`hud.js`, `menu.js`, `timer-menu.js`,
+  `play-panel.js`, `play-clock.js`, `result-card.js`, `explain.js`, `tokens.js`, `settings-panel.js`,
+  `table-picker.js`, `hud.css`, `timer.css`), the fill-in times table (`sheet/`), 3D problem pictures (`viz/`), synth sound (`sound.js`),
   three.js renderer with bloom (`stage.js`) and the page boot (`app.js`).
 - `core/CONTRACTS.md` has the shapes topics, the HUD and the pictures agree on.
 - `<world>/index.html` loads three.js from jsDelivr through an import map and calls `boot()`.
 - `tools/shoot.mjs` takes headless Chrome screenshots for checks.
+- `node tools/test-math.mjs` checks the topics; `node tools/test-round.mjs` checks the clocks and records;
+  `node tools/test-sheet.mjs` checks the fill-in table and the question types.
 
 ## World contract
 
@@ -39,11 +74,11 @@ boot(createWorld, { title: { ru, en }, subtitle: { ru, en }, stage: { fov, expos
 | Hook | When | Argument |
 | --- | --- | --- |
 | `update(dt, time)` | every frame | seconds since last frame, total seconds |
-| `onMenu()` | topic menu shown (also at load) | none |
+| `onMenu()` | topic menu shown (also at load, and when a round is given up from the pause card) | none |
 | `onRoundStart({ topic })` | round starts | `topic.id`, `topic.sign`, `topic.name` |
 | `onCorrect(result)` | right answer | `{ points, streak, solved, problem }` |
-| `onWrong(result)` | wrong answer | `{ tries, revealed, problem }`; `revealed` is `true` once the answer is shown (2nd miss) |
-| `onRoundEnd(stats)` | time is up | `{ solved, score, bestStreak, newBest }` |
+| `onWrong(result)` | wrong answer, or the example's time ran out | `{ tries, revealed, problem }`; `revealed` is `true` once the answer is shown (2nd miss or time out, which also sets `timedOut`) |
+| `onRoundEnd(stats)` | round over: time up, set done, or Finish | `{ solved, score, bestStreak, newBest, time, best, timing }` |
 
 `problem` is the shape in `core/CONTRACTS.md`: `{ topic, prompt, tokens, text, answer, full, viz, steps }`.
 `answer` is `{ kind: 'number', value }` or `{ kind: 'fraction', n, d }`; `signed: true` adds a '−' key to the pad.

@@ -1,14 +1,22 @@
 // Times tables one number at a time, as in Math Rush: learn (in order, no clock) and practice (the usual rush).
-// Their ids carry the numbers: 'learn-6', 'table-2-3-7'.
-import { TIMES, PLUS, rand, pick, coin, num, op, eq, unknown, replace, solved, step, calcSay, problem, numberAnswer } from './kit.js';
-import { array } from './viz-spec.js';
+// Their ids carry the numbers and the question type: 'learn-6', 'table-2-3-7', 'table-2-3-divide'.
+import { TIMES, PLUS, DIVIDE, rand, pick, coin, num, op, eq, unknown, replace, solved, step, calcSay, problem, numberAnswer } from './kit.js';
+import { array, share } from './viz-spec.js';
 
 export const TABLE_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// 3 × 4 = ?, 3 × ? = 12, 12 : 3 = ?, or all three. 'product' has no suffix in ids, so its old records count.
+export const QUESTION_KINDS = ['product', 'missing', 'divide', 'mix'];
+const SINGLE_KINDS = ['product', 'missing', 'divide'];
+const KIND_NAMES = {
+  missing: { ru: 'пропущенный множитель', en: 'missing factor' },
+  divide: { ru: 'деление', en: 'dividing' },
+  mix: { ru: 'вперемешку', en: 'mixed' },
+};
 const MAX_FACTOR = 10;
 // Learning goes through the table in order once, then once more in random order.
 export const LEARN_TASKS = MAX_FACTOR * 2;
 const LEARN_ID = /^learn-(\d+)$/;
-const PRACTICE_ID = /^table-(\d+(?:-\d+)*)$/;
+const PRACTICE_ID = /^table-(\d+(?:-\d+)*)(?:-(missing|divide|mix))?$/;
 
 const factLine = (a, b) => [num('a', a), op('o1', TIMES), num('b', b), eq(), unknown()];
 
@@ -64,6 +72,52 @@ function tableFact(n, k, swapped) {
   return problem({ tokens: shown, answer: numberAnswer(n * k), viz: array(k, n), steps: tableSteps(shown, n, k) });
 }
 
+/** The plain problem for n × k, as the fill-in sheet hands it to the world. */
+export const tableProblem = (n, k) => tableFact(n, k, false);
+
+// n × ? = p: the missing factor is the product divided by the known one.
+function missingFact(n, k) {
+  const p = n * k;
+  const shown = [num('a', n), op('o1', TIMES), unknown(), eq(), num('c', p)];
+  // 'a' keeps its id and gains the division sign, so it flips at the top of its arc over '='.
+  const moved = [unknown(), eq(), num('c', p), num('a', n, DIVIDE)];
+  const done = replace(moved, ['c', 'a'], [num('r', k)]);
+  return problem({
+    tokens: shown,
+    answer: numberAnswer(k),
+    viz: share(p, n),
+    steps: [
+      step(shown, { ru: `Сколько раз взять ${n}, чтобы получить ${p}?`, en: `How many times ${n} makes ${p}?` }, { focus: ['q'] }),
+      step(moved, { ru: 'Неизвестный множитель: произведение делим на известный.', en: 'A missing factor: divide the product by the other one.' }, { focus: ['a'] }),
+      step(done.tokens, calcSay(`${p} : ${n}`, k), { focus: ['r'], into: done.into, viz: share(p, n, 0) }),
+    ],
+  });
+}
+
+// p : n is read off the table: which number times n gives p?
+function divideFact(n, k) {
+  const p = n * k;
+  const shown = [num('a', p), op('o1', DIVIDE), num('b', n), eq(), unknown()];
+  const asTimes = [num('b', n), op('o2', TIMES), unknown(), eq(), num('a', p)];
+  const done = solved(asTimes, numberAnswer(k));
+  return problem({
+    tokens: shown,
+    answer: numberAnswer(k),
+    viz: share(p, n),
+    steps: [
+      step(shown, { ru: `Делим ${p} на ${n}.`, en: `Divide ${p} by ${n}.` }, { focus: ['b'] }),
+      step(asTimes, { ru: `Вспомним таблицу: ${n} умножить на сколько будет ${p}?`, en: `Think of the table: ${n} times what is ${p}?` }, { focus: ['q'] }),
+      step(done.tokens, { ru: `${n} × ${k} = ${p}, значит ${p} : ${n} = ${k}.`, en: `${n} × ${k} = ${p}, so ${p} : ${n} = ${k}.` }, {
+        focus: ['r'],
+        into: done.into,
+        viz: share(p, n, 0),
+      }),
+    ],
+  });
+}
+
+const FACTS = { product: (n, k) => tableFact(n, k, coin()), missing: missingFact, divide: divideFact };
+
 function learnTopic(n) {
   return {
     id: `learn-${n}`,
@@ -75,13 +129,16 @@ function learnTopic(n) {
   };
 }
 
-function practiceTopic(numbers) {
+export const practiceId = (numbers, kind) => `table-${numbers.join('-')}${kind === 'product' ? '' : `-${kind}`}`;
+
+function practiceTopic(numbers, kind) {
+  const suffix = (lang) => (KIND_NAMES[kind] ? `, ${KIND_NAMES[kind][lang]}` : '');
   return {
-    id: `table-${numbers.join('-')}`,
+    id: practiceId(numbers, kind),
     group: 'muldiv',
     sign: '×',
-    name: { ru: `Таблица на ${numbers.join(', ')}`, en: `Times tables: ${numbers.join(', ')}` },
-    make: () => tableFact(pick(numbers), rand(1, MAX_FACTOR), coin()),
+    name: { ru: `Таблица на ${numbers.join(', ')}${suffix('ru')}`, en: `Times tables: ${numbers.join(', ')}${suffix('en')}` },
+    make: () => FACTS[kind === 'mix' ? pick(SINGLE_KINDS) : kind](pick(numbers), rand(1, MAX_FACTOR)),
   };
 }
 
@@ -94,5 +151,5 @@ export function tableTopic(id) {
   const practice = PRACTICE_ID.exec(id);
   if (!practice) return null;
   const numbers = practice[1].split('-').map(Number);
-  return numbers.every(isTableNumber) ? practiceTopic(numbers) : null;
+  return numbers.every(isTableNumber) ? practiceTopic(numbers, practice[2] ?? 'product') : null;
 }

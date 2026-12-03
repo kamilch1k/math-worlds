@@ -1,19 +1,24 @@
-import { el, button } from './dom.js';
+import { el } from './dom.js';
 import { t, local } from './i18n.js';
 import { createPlayPanel } from './play-panel.js';
 import { createExplainer } from './explain.js';
 import { createSettings } from './settings-panel.js';
 import { createMenu } from './menu.js';
+import { createResultCard } from './result-card.js';
+import { createSheetScreen } from './sheet/screen.js';
 
 // Below this width the cards sit at the bottom instead of the right side.
 const WIDE_SCREEN = 860;
 const SAFE_GAP = 24;
-const SCREENS = ['menu', 'play', 'explain', 'result'];
+// Shifting the camera further than this (the whole times table is that wide) shows the edges of a world.
+const MAX_SIDE_SHARE = 0.5;
+const SCREENS = ['menu', 'play', 'explain', 'result', 'sheet'];
 
 /**
- * Builds the page overlay: top bar, topic menu, play card, explanation card, result card.
- * handlers: onStart(topicId), onAnswer(value), onHelp(), onExplainStep(step, i), onExplainClose(),
- * onMenu(), onSafeArea({ right, bottom }).
+ * Builds the page overlay: top bar, topic menu, play card, explanation card, result card, fill-in table sheet.
+ * handlers: onStart(topicId), onAnswer(value), onHelp(), onPause(paused), onFinish(), onExplainStep(step, i),
+ * onExplainClose(), onMenu(), onSafeArea({ right, bottom }), onSheet(table | null); sheetCheer is how the
+ * world answers the sheet (core/sheet/reactions.js).
  */
 export function createHud(meta, handlers) {
   const root = el('div', 'hud');
@@ -24,57 +29,43 @@ export function createHud(meta, handlers) {
   const brand = el('div', 'brand');
   top.append(back, brand, createSettings());
 
-  const menu = createMenu(meta, handlers.onStart);
-  const play = createPlayPanel({ onAnswer: handlers.onAnswer, onHelp: handlers.onHelp });
+  const menu = createMenu(meta, handlers.onStart, handlers.onSheet);
+  const play = createPlayPanel({
+    onAnswer: handlers.onAnswer,
+    onHelp: handlers.onHelp,
+    onPause: handlers.onPause,
+    onFinish: handlers.onFinish,
+    onQuit: handlers.onMenu,
+  });
   const explain = createExplainer({ onStep: handlers.onExplainStep, onClose: handlers.onExplainClose });
 
-  const result = el('section', 'card result');
-  const resultTitle = el('h2', 'result-title');
-  const resultScore = el('div', 'result-score');
-  const resultRows = el('div', 'result-rows');
-  const badge = el('div', 'badge');
-  const again = button('big-button', '', () => handlers.onStart(menu.lastTopic()));
-  const toTopics = button('ghost-button', '', handlers.onMenu);
-  result.append(resultTitle, resultScore, resultRows, badge, again, toTopics);
+  const result = createResultCard({ onAgain: () => handlers.onStart(menu.lastTopic()), onTopics: handlers.onMenu });
 
-  const cards = { menu: menu.root, play: play.root, explain: explain.root, result };
+  const sheet = createSheetScreen({ onClose: handlers.onMenu, onPractice: handlers.onStart, cheer: handlers.sheetCheer });
+
+  const cards = { menu: menu.root, play: play.root, explain: explain.root, result: result.root, sheet: sheet.root };
   const side = el('div', 'side');
   side.append(...SCREENS.map((screen) => cards[screen]));
   root.append(top, side);
   document.body.append(root);
 
-  let lastStats = null;
-
   function reportSafeArea() {
     const box = side.getBoundingClientRect();
     const wide = window.innerWidth >= WIDE_SCREEN;
-    handlers.onSafeArea(wide ? { right: box.width + SAFE_GAP, bottom: 0 } : { right: 0, bottom: box.height + SAFE_GAP });
+    const right = Math.min(box.width + SAFE_GAP, window.innerWidth * MAX_SIDE_SHARE);
+    handlers.onSafeArea(wide ? { right, bottom: 0 } : { right: 0, bottom: box.height + SAFE_GAP });
   }
   new ResizeObserver(reportSafeArea).observe(side);
-
-  function renderResult() {
-    if (!lastStats) return;
-    resultTitle.textContent = t('roundOver');
-    resultScore.textContent = lastStats.score;
-    resultRows.replaceChildren(
-      el('div', 'row', `${t('solved')}: ${lastStats.solved}`),
-      el('div', 'row', `${t('bestStreak')}: ${lastStats.bestStreak}`),
-    );
-    badge.textContent = t('newBest');
-    badge.hidden = !lastStats.newBest;
-  }
 
   function render() {
     back.textContent = `← ${t('worlds')}`;
     brand.textContent = local(meta.title);
-    again.textContent = t('again');
-    toTopics.textContent = t('topics');
-    renderResult();
   }
 
   function show(screen) {
     for (const name of SCREENS) cards[name].hidden = name !== screen;
     if (screen !== 'explain') explain.close();
+    if (screen !== 'sheet') sheet.close();
     root.dataset.screen = screen;
     reportSafeArea();
   }
@@ -93,16 +84,21 @@ export function createHud(meta, handlers) {
     show,
     startRound(topicId) {
       menu.setLastTopic(topicId);
+      menu.closeTimer();
       play.reset();
       show('play');
     },
-    openExplain(problem) {
+    openSheet(table) {
+      menu.closeTimer();
+      show('sheet');
+      sheet.open(table);
+    },
+    openExplain(problem, timedOut) {
       show('explain');
-      explain.open(problem);
+      explain.open(problem, timedOut);
     },
     showResult(stats) {
-      lastStats = stats;
-      render();
+      result.show(stats);
       show('result');
     },
     showMenu() {

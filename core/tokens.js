@@ -32,15 +32,25 @@ function part(value) {
   return textNode(text, 'frac-part');
 }
 
-function fraction([n, d]) {
+// A part of a fraction that is being reduced: '12 : 6'.
+function dividedPart(value, by) {
+  const node = el('span', 'frac-by');
+  const divisor = el('span', 'tok-by', ':');
+  divisor.append(part(by));
+  node.append(part(value), divisor);
+  return node;
+}
+
+function fraction([n, d], by) {
   const node = el('span', 'frac');
-  node.append(part(n), el('span', 'frac-bar'), part(d));
+  const side = (value) => (by === undefined ? part(value) : dividedPart(value, by));
+  node.append(side(n), el('span', 'frac-bar'), side(d));
   return node;
 }
 
 /** Builds the visible content of a token (number, sign, stacked fraction, '?' box). */
 export function tokenContent(token) {
-  if (token.frac) return fraction(token.frac);
+  if (token.frac) return fraction(token.frac, token.by);
   if (token.role === 'q') return part('?');
   const signed = SIGNED.exec(token.text);
   if (!signed) return textNode(token.text, 'tok-text');
@@ -51,7 +61,7 @@ export function tokenContent(token) {
 
 // Two tokens look the same when their content is the same; the explanation cross-fades the rest.
 export function sameLook(a, b) {
-  return a.text === b.text && String(a.frac) === String(b.frac) && a.role === b.role;
+  return a.text === b.text && String(a.frac) === String(b.frac) && a.by === b.by && a.role === b.role;
 }
 
 /** One token: a span with its role as a class and an inner span the explanation animates. */

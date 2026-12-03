@@ -1,12 +1,15 @@
 import { Picture, answerText, POP } from './picture.js';
 import { sliceStartAngle } from './kit-helpers.js';
 import { emptyBounds, growBounds } from './group-layout.js';
-import { moveTo, spinTo, popIn, popOut, after, ease } from './tween.js';
+import { moveTo, spinTo, popIn, popOut, pulse, after, ease } from './tween.js';
 
 const RADIUS = 1.6;
 const ROUND_GAP = 0.9;
 const BAR = { length: 4.4, height: 1, gap: 0.9 };
 const EXPLODE = 0.45;
+// Strip pieces move out only a share of this, by how far they are from the middle.
+const BAR_SPREAD = 1.2;
+const GLUE_PULSE = 0.12;
 const SPLIT_TIME = 0.3;
 const CLOSE_TIME = 0.4;
 const FLY_TIME = 0.55;
@@ -123,6 +126,11 @@ export class FractionPicture extends Picture {
   payoff(problem, speed) {
     const specs = this.stepSpecs(problem);
     const { at, last } = specs.length ? this.replay(specs, speed) : this.combine(problem, speed);
+    // A common divisor is not a count of slices: it is shown as ': 6' over the reduced picture.
+    if (problem?.answer?.divisor) {
+      this.total(`: ${answerText(problem)}`, at);
+      return at + POP;
+    }
     const count = Math.max(1, last.wholes.reduce((sum, whole) => sum + filledCount(whole), 0));
     const step = Math.min(COUNT_STEP, COUNT_SPREAD / count) / speed;
     after(this.tweens, at, () => this.countUp(this.filledEntries(), 0, step));
@@ -172,7 +180,8 @@ export class FractionPicture extends Picture {
 
   /**
    * Same wholes, new cuts or fills: a whole with a new d splits apart, swaps its slices for the
-   * new ones and closes up; a whole with only new fills swaps the changed slices.
+   * new ones and closes up (fewer, bigger pieces join in groups instead); a whole with only new
+   * fills swaps the changed slices.
    */
   reslice(spec, speed) {
     spec.wholes.forEach((target, w) => {
@@ -190,6 +199,8 @@ export class FractionPicture extends Picture {
           whole.slots[s] = this.makeSlot(s, whole.d, tint, whole.x, whole.y);
           popIn(this.tweens, whole.slots[s].obj, POP / speed, POP / speed);
         });
+      } else if (target.d < whole.d && whole.d % target.d === 0) {
+        this.join(whole, target.d, tints, speed);
       } else {
         this.split(whole, target.d, tints, speed);
       }
@@ -216,6 +227,34 @@ export class FractionPicture extends Picture {
       moveTo(this.tweens, slot.obj, whole.x, whole.y, 0, CLOSE_TIME / speed, { delay: 2 * open, ease: ease.inOut });
       whole.slots.push(slot);
     }
+  }
+
+  // Reducing (4/6 -> 2/3): the slices that make one bigger piece move out together,
+  // turn into that piece, and the whole closes up again. Takes as long as split().
+  join(whole, d, tints, speed) {
+    const open = SPLIT_TIME / speed;
+    const size = whole.d / d;
+    const gap = this.shape === 'bar' ? BAR_SPREAD : EXPLODE;
+    const apart = (group) => {
+      const dir = this.outward(group, d);
+      return [whole.x + dir.x * gap, whole.y + dir.y * gap];
+    };
+    const old = whole.slots;
+    old.forEach((slot, s) => moveTo(this.tweens, slot.obj, ...apart(Math.floor(s / size)), 0, open, { ease: ease.out }));
+    const joined = Array.from({ length: d }, (_, group) => {
+      const slot = this.makeSlot(group, d, tints[group] ?? 'dim', whole.x, whole.y);
+      slot.obj.position.set(...apart(group), 0);
+      slot.obj.visible = false;
+      pulse(this.tweens, slot.obj, open, 2 * open, GLUE_PULSE);
+      moveTo(this.tweens, slot.obj, whole.x, whole.y, 0, CLOSE_TIME / speed, { delay: 2 * open, ease: ease.inOut });
+      return slot;
+    });
+    after(this.tweens, 2 * open, () => {
+      for (const slot of old) slot.obj.removeFromParent();
+      for (const slot of joined) slot.obj.visible = true;
+    });
+    whole.d = d;
+    whole.slots = joined;
   }
 
   /** Same d everywhere, no more wholes than before: filled slices fly, in order, into the first wholes. */

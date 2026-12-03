@@ -56,6 +56,8 @@ export function createExplainer({ onStep, onClose }) {
   let nodes = new Map();
   let timer = 0;
   let fontPx = 0;
+  // The card was opened because the example's own time ran out.
+  let late = false;
 
   function fitFont() {
     let size = Infinity;
@@ -72,7 +74,7 @@ export function createExplainer({ onStep, onClose }) {
   }
 
   function renderText() {
-    title.textContent = t('howTitle');
+    title.textContent = late ? `⏰ ${t('timeUp')}` : t('howTitle');
     replay.textContent = `↻ ${t('replay')}`;
     done.textContent = t('gotIt');
     say.textContent = steps[index] ? local(steps[index].say) : '';
@@ -214,7 +216,8 @@ export function createExplainer({ onStep, onClose }) {
   return {
     root,
     // Call after the card is visible: the line is measured to pick one font size for all steps.
-    open(problem) {
+    open(problem, timedOut = false) {
+      late = timedOut;
       steps = problem.steps;
       index = 0;
       fitFont();

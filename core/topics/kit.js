@@ -23,6 +23,16 @@ const SIGN_WORD = {
 export const rand = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 export const pick = (list) => list[Math.floor(Math.random() * list.length)];
 export const coin = () => Math.random() < 0.5;
+export const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+
+/** A random top for the bottom d that makes a fraction in lowest terms. */
+export function coprimeBelow(d) {
+  let n;
+  do {
+    n = rand(1, d - 1);
+  } while (gcd(n, d) !== 1);
+  return n;
+}
 export const apply = (sign, a, b) => APPLY[sign](a, b);
 
 // A term carries its own sign in equations ('+ 5'); the first term on a side has none.
@@ -35,6 +45,8 @@ export const unknown = () => ({ id: 'q', text: '?', role: 'q' });
 export const ex = (id, sign = '') => ({ id, text: signed(sign, 'x'), role: 'x' });
 export const coef = (id, value, sign = '') => ({ id, text: signed(sign, value), role: 'coef' });
 export const frac = (id, n, d) => ({ id, frac: [n, d], role: 'frac' });
+// Top and bottom both divided by `by` (a number or '?'): (12 : 6) over (18 : 6).
+export const dividedFrac = (id, n, d, by) => ({ ...frac(id, n, d), by });
 export const paren = (id, text) => ({ id, text, role: 'paren' });
 
 export const numberAnswer = (value) => ({ kind: 'number', value });
@@ -46,7 +58,11 @@ const answerToken = (answer) => (answer.kind === 'number'
   ? num(ANSWER_ID, answer.value)
   : frac(ANSWER_ID, answer.n, answer.d));
 
-const tokenText = (token) => (token.role === 'frac' ? token.frac.join('/') : token.text);
+function tokenText(token) {
+  if (token.role !== 'frac') return token.text;
+  const parts = token.by === undefined ? token.frac : token.frac.map((part) => `(${part} ${DIVIDE} ${token.by})`);
+  return parts.join('/');
+}
 
 // No space after a coefficient ('3x') or an opening bracket, none before a closing one.
 const tight = (before, after) => before.role === 'coef' || before.text === '(' || after.text === ')';

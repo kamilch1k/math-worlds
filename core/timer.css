@@ -1,0 +1,89 @@
+/* Timer control of the topic menu, clocks on the play card, pause cover. Imported by hud.css. */
+
+/* Menu */
+.timer-menu { margin-bottom: 10px; }
+.timer-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: var(--key);
+  color: var(--key-ink);
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 3px 0 var(--key-shade);
+}
+.timer-name { color: var(--muted); }
+.timer-current { margin-left: auto; font-variant-numeric: tabular-nums; }
+.timer-options { display: grid; gap: 8px; margin-top: 9px; padding: 10px; border-radius: 18px; background: rgba(0, 0, 0, 0.05); }
+.timer-choice { display: grid; gap: 8px; }
+.chips { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; }
+.chip {
+  min-width: 0;
+  min-height: 38px;
+  padding: 3px 2px;
+  border-radius: 12px;
+  background: var(--key);
+  color: var(--key-ink);
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.15;
+  box-shadow: 0 3px 0 var(--key-shade);
+}
+.chip.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 3px 0 var(--accent-shade); }
+.chip:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--key-shade); }
+.stepper { display: grid; grid-template-columns: 1fr 44px 88px 44px; align-items: center; gap: 6px; }
+.stepper .chip { font-size: 20px; }
+.custom-label { font-size: 13px; font-weight: 700; color: var(--muted); text-align: right; }
+.custom-value {
+  min-width: 0;
+  height: 38px;
+  border: 2px solid var(--key-shade);
+  border-radius: 12px;
+  background: var(--key);
+  color: var(--key-ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: 17px;
+  text-align: center;
+  user-select: text;
+}
+.custom-value.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+
+/* Play card */
+.clock { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.clock-bars { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.time-bar { height: 12px; border-radius: 99px; background: rgba(0, 0, 0, 0.1); overflow: hidden; }
+.time-fill { height: 100%; background: var(--time); transform-origin: left; }
+.time-bar.steps .time-fill { background: var(--accent); }
+.example-bar { height: 6px; border-radius: 99px; background: rgba(128, 128, 128, 0.25); overflow: hidden; }
+.example-fill { height: 100%; background: var(--muted); transform-origin: left; }
+.example-bar.low .example-fill { background: var(--bad); animation: blink 0.4s infinite alternate; }
+.clock-digits { min-width: 2.5em; font-size: 24px; font-weight: 900; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+.clock.low .time-fill { background: var(--bad); animation: blink 0.5s infinite alternate; }
+.clock.low .clock-digits { color: var(--bad); animation: beat 0.5s infinite alternate; }
+.pause-button, .finish-button {
+  border-radius: 12px;
+  background: var(--key);
+  color: var(--key-ink);
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--key-shade);
+}
+.pause-button { flex: none; width: 40px; height: 34px; padding: 0; font-size: 14px; }
+.finish-button { justify-self: start; min-height: 32px; padding: 4px 14px; font-size: 15px; }
+
+/* Paused: the example and the pad keep their room but cannot be seen. */
+.play.paused > :not(.clock, .pause-cover) { visibility: hidden; }
+.pause-cover { position: absolute; left: 22px; right: 22px; top: 50%; transform: translateY(-50%); display: grid; gap: 12px; text-align: center; }
+.pause-title { font-family: var(--title-font); font-size: 24px; font-weight: 800; }
+
+/* Result card */
+.result-timing { font-weight: 800; }
+
+@keyframes blink { to { opacity: 0.4; } }
+@keyframes beat { to { transform: scale(1.15); } }

@@ -1,13 +1,13 @@
 // Fractions shown as a pizza, cog or shell (or a strip) cut into equal slices.
 import {
   PLUS, MINUS, TIMES, DIVIDE, rand, coin, num, op, eq, unknown, frac,
-  replace, solved, step, problem, numberAnswer, fractionAnswer,
+  replace, solved, step, problem, numberAnswer, fractionAnswer, coprimeBelow,
 } from './kit.js';
 import { count, share, fraction, whole, randomShape } from './viz-spec.js';
 
 const MAX_D = 10;
 const MAX_SMALL_D = 5;
-const MAX_CUT_D = 12;
+export const MAX_CUT_D = 12;
 const MAX_OF_TOTAL = 50;
 
 const READ_PROMPT = { ru: 'Какая часть закрашена?', en: 'What part is coloured?' };
@@ -36,7 +36,7 @@ function wholeSteps(tokens, n, d) {
 }
 
 // A smaller denominator and how many times it fits into the bigger one (2 → 8 is k = 4).
-function cut() {
+export function cut() {
   const d = rand(2, MAX_SMALL_D);
   const k = rand(2, Math.floor(MAX_CUT_D / d));
   return { d, k, big: d * k };
@@ -67,15 +67,10 @@ function read() {
   });
 }
 
-const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-
 // n/d of a number: split it into d equal parts, then take n of them. n/d is always in lowest terms.
 function partOf() {
   const d = rand(2, MAX_D);
-  let n;
-  do {
-    n = rand(1, d - 1);
-  } while (gcd(n, d) !== 1);
+  const n = coprimeBelow(d);
   const unit = rand(1, Math.floor(MAX_OF_TOTAL / d));
   const total = d * unit;
   const value = n * unit;

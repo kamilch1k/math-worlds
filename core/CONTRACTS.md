@@ -28,7 +28,8 @@ Everything below is the shape they agree on.
 `input` is the typed string. It can be `"7"`, `"3/4"`, or `"3/"` while the kid is still typing.
 
 - A number answer must match exactly.
-- A fraction answer is accepted when it has the same **value** (`6/8` counts for `3/4`).
+- A fraction answer is accepted when it has the same **value** (`6/8` counts for `3/4`), unless the answer
+  has `lowest: true` (core v6).
 - A whole number also counts when the value is whole (`1` for `4/4`).
 - The denominator must be greater than 0. Empty or partial input is wrong.
 
@@ -254,3 +255,52 @@ Fixes:
 - **Fractions.** frac-add and frac-add-diff sums that fill a whole get one more step, `3/7 + 4/7 = 7/7 = 1`
   (a second `eq` token `eq2` and a num `w`), so a step may now hold two `=` signs; crossing is still measured
   against the first. (frac-sub never ends on a whole: its answer is below 1.)
+
+## Extensions (core v5: timers)
+
+- **Timing settings** (`core/timing.js`, no DOM): `{ mode: 'countdown' | 'solve' | 'endless', seconds, count, example }`.
+  `seconds` is the countdown length, `count` the N of solve-N, `example` the per-example seconds (0 = off).
+  `loadTiming()` / `saveTiming(patch)` keep them (store key `timing`) inside the limits in `CHOICES`.
+  A round may use `{ mode: 'tasks', tasks, example: 0 }` instead: a topic with `tasks` has no clock, whatever the settings.
+- **Records.** `recordKey(topicId, timing)` is `best.<topic>` for the default (90 s countdown, no per-example timer) and
+  for tasks topics, and adds `.t60` / `.n20` / `.free` and `.e10` otherwise. A record is a score, except solve-N,
+  where it is the time in seconds (lower is better).
+  `bestRecord(topicId)` (`core/round.js`) reads the record for the current settings, or null;
+  `recordText(value, timing)` and `describeTiming(timing)` (`core/timer-menu.js`) write them out.
+- **Round.** `new Round(topicId, timing = loadTiming())`. `tick(seconds)` returns null, `{ type: 'end' }`, or
+  `{ type: 'expired', result }` when the example's own time ran out; `result` is a revealing miss
+  (`{ correct: false, tries, revealed: true, timedOut: true, problem }`) and the round is already on the next example.
+  `round.paused` stops every clock. `finish()` saves the record and returns
+  `{ solved, score, bestStreak, newBest, time, best, timing }`.
+- **Clock time.** `stage.onUpdate(fn(dt, time, clockDt))`: `dt` is capped for animations, `clockDt` follows real time
+  (gaps over half a second do not count) and is what the round gets.
+
+## Extensions (core v6: reducing fractions)
+
+Topics `frac-simplify`, `frac-simplify-big` and `frac-gcd` are in `core/topics/simplify.js`.
+
+- **Lowest terms.** `{ kind: 'fraction', n, d, lowest: true }` only counts as `n/d` itself.
+  `canSimplifyMore(problem, input)` is true for an equal fraction that can still be reduced (the one asked about
+  included). That is not a miss: `round.answer` returns `{ correct: false, unreduced: true, problem }`, no try, streak
+  or clock changes, the play card says so (`panel.showUnreduced(typed)`) and the world hears nothing.
+- **Divided fraction.** A frac token may carry `by` (a number, or `'?'`): top and bottom are shown divided by it,
+  `(12 : 6)/(18 : 6)` in plain text. `frac-gcd` asks for that number and adds `divisor: true` to its number answer,
+  so the picture shows `: 6` instead of counting slices.
+- **Joining slices.** A fraction morph to a `d` that divides the old one (4/6 → 2/3) moves each group of slices out
+  together, turns it into one slice and closes the whole up. The step before tints the groups `a`, `b` in turn.
+- **Readable pictures only.** Above 12 slices the spec is `{ type: 'none' }`, and a picture appears on the first
+  explanation step whose fraction has 12 slices or fewer.
+
+## Extensions (core v7: times-table sheet and question types)
+
+- **Practice ids.** `table-2-3` (product, as before), `table-2-3-missing`, `-divide`, `-mix`
+  (`practiceId(numbers, kind)` in `core/topics/tables.js`). Each id keeps its own records.
+- **Sheet.** `core/sheet/`: `model.js` (settings, cells, scoring, learned tables, best times; no DOM), `screen.js`,
+  `grid.js`, `keyboard.js`, `reactions.js`, `sheet.css`. HUD screen `sheet`; `mathWorld.openSheet(table | 'all' | null)`
+  opens it (null: the last one). Store keys: `sheet`, `sheetLearned`, `sheetTime.<table>[.to10][.x1]`.
+- **World hooks on the sheet.** The same hooks as a round, no new ones. Opening the screen calls
+  `onRoundStart({ topic })` with `topic.id === 'sheet'`; right boxes call `onCorrect` (at most about 15 times a
+  sheet, so a whole table does not spam); a Check with mistakes calls `onWrong` once (`revealed: true`); a full
+  sheet calls `onRoundEnd` (`solved` = its boxes, `time`, `best` and `newBest` in seconds,
+  `timing.mode === 'tasks'`). The next right box after that starts a new `onRoundStart`. Leaving calls `onMenu`.
+- **Safe area.** The camera never shifts sideways by more than half the screen, even under the whole table.

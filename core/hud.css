@@ -1,4 +1,7 @@
 /* Shared HUD. Each world sets the variables below in its own style block. */
+@import url('timer.css');
+@import url('sheet/sheet.css');
+
 :root {
   --font: 'Rubik', system-ui, sans-serif;
   --title-font: var(--font);
@@ -189,13 +192,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .table-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .table-actions button { padding: 12px 8px; font-size: 16px; }
 .table-actions button:disabled { opacity: 0.45; cursor: default; }
-.time-bar.steps .time-fill { background: var(--accent); }
+.table-actions .open-sheet { grid-column: 1 / -1; }
 
 /* Play card */
 .play { position: relative; display: flex; flex-direction: column; gap: 10px; }
-.time-bar { height: 12px; border-radius: 99px; background: rgba(0, 0, 0, 0.1); overflow: hidden; }
-.time-fill { height: 100%; background: var(--time); transform-origin: left; }
-.time-bar.low .time-fill { animation: blink 0.5s infinite alternate; }
 .stats { display: flex; justify-content: space-between; font-weight: 700; color: var(--muted); min-height: 22px; }
 .streak { color: var(--accent); }
 .prompt-row { display: flex; align-items: center; gap: 8px; min-height: 40px; }
@@ -239,6 +239,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 .feedback { min-height: 24px; text-align: center; font-weight: 800; font-size: 18px; }
 .feedback.good { color: var(--good); }
 .feedback.bad { color: var(--bad); }
+.feedback.hint { color: var(--accent); }
 .feedback.show { animation: pop-in 0.35s ease-out; }
 .answer-wrap { position: relative; }
 .points-pop {
@@ -335,6 +336,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 }
 .frac { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.72em; line-height: 1.05; }
 .frac .tok-box { min-width: 1.2em; border-width: 0.09em; }
+.frac-by { display: inline-flex; align-items: center; gap: 0.18em; white-space: nowrap; }
+.tok-by { display: inline-flex; align-items: center; gap: 0.18em; color: var(--accent); }
 .frac-bar { align-self: stretch; height: 0.1em; min-height: 2px; margin: 0.1em -0.1em; border-radius: 1em; background: currentColor; }
 .tok-old { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 
@@ -379,6 +382,5 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; }
 @keyframes float-up { 0% { opacity: 0; transform: translateY(10px) scale(0.8); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-50px) scale(1.2); } }
 @keyframes glow { 0% { box-shadow: 0 0 0 0 var(--good), var(--card-shadow); } 100% { box-shadow: 0 0 0 18px transparent, var(--card-shadow); } }
 @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
-@keyframes blink { to { opacity: 0.4; } }
 @keyframes focus-pulse { to { box-shadow: 0 0 0 0.18em var(--focus); } }
 @keyframes ready-pulse { to { transform: scale(1.06); } }

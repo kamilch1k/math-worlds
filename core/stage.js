@@ -6,6 +6,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const MAX_PIXEL_RATIO = 2;
 const MAX_DT = 0.05;
+// Game clocks follow real time even at a few frames a second; a longer gap (a hidden tab) does not count.
+const MAX_CLOCK_DT = 0.5;
 const OVERLAY_FOV = 30;
 
 /**
@@ -67,8 +69,8 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
 
   let extraTime = 0;
 
-  function step(dt) {
-    for (const update of updaters) update(dt, clock.elapsedTime + extraTime);
+  function step(dt, clockDt) {
+    for (const update of updaters) update(dt, clock.elapsedTime + extraTime, clockDt);
   }
 
   function renderOverlay() {
@@ -82,7 +84,8 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
   }
 
   function frame() {
-    step(Math.min(clock.getDelta(), MAX_DT));
+    const delta = clock.getDelta();
+    step(Math.min(delta, MAX_DT), Math.min(delta, MAX_CLOCK_DT));
     composer.render();
     renderOverlay();
   }
@@ -117,7 +120,7 @@ export function createStage({ fov = 45, exposure = 1, bloom = { strength: 0.35, 
     advance(seconds, dt = 1 / 60) {
       for (let done = 0; done < seconds; done += dt) {
         extraTime += dt;
-        step(dt);
+        step(dt, dt);
       }
     },
     // Pixels covered by the HUD on the right (wide screens) or bottom (phones).

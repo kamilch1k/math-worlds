@@ -1,7 +1,9 @@
 import { el, button } from './dom.js';
 import { t, local } from './i18n.js';
 import { GROUPS, TOPICS, topicById } from './math.js';
-import { bestScore } from './round.js';
+import { bestRecord } from './round.js';
+import { loadTiming } from './timing.js';
+import { createTimerMenu, recordText } from './timer-menu.js';
 import { load, save } from './store.js';
 import { createTablePicker } from './table-picker.js';
 
@@ -10,8 +12,8 @@ const TABLES_GROUP = 'muldiv';
 const groupOf = (topicId) => GROUPS.find((group) => group.id === topicById(topicId).group) ?? GROUPS[0];
 const topicsOf = (group) => TOPICS.filter((topic) => topic.group === group.id);
 
-/** The topic card: world title, one sign tab per topic group, the active group's name and topics with best scores. */
-export function createMenu(meta, onStart) {
+/** The topic card: world title, timer control, one sign tab per topic group, and the group's topics with records. */
+export function createMenu(meta, onStart, onSheet) {
   const root = el('section', 'card menu');
   const title = el('h1', 'title');
   const subtitle = el('p', 'subtitle');
@@ -20,8 +22,11 @@ export function createMenu(meta, onStart) {
   const groupName = el('h2', 'group-name');
   const grid = el('div', 'topics');
   // The times-tables picker sits under the topics of the × tab.
-  const tables = createTablePicker(onStart);
-  root.append(title, subtitle, tabs, groupName, tables.root, grid);
+  const tables = createTablePicker(onStart, onSheet);
+  const timer = createTimerMenu(renderRecords);
+  root.append(title, subtitle, timer.root, tabs, groupName, tables.root, grid);
+  // [topic, node] of the record line on every topic button shown.
+  let records = [];
 
   let lastTopic = topicById(load('lastTopic', TOPICS[0].id)).id;
   let activeGroup = GROUPS.find((group) => group.id === load('menuTab', null)) ?? groupOf(lastTopic);
@@ -41,14 +46,21 @@ export function createMenu(meta, onStart) {
 
   function topicButton(topic) {
     const node = button('topic', '', () => onStart(topic.id));
-    const best = bestScore(topic.id);
-    node.append(
-      el('span', 'topic-sign', topic.sign),
-      el('span', 'topic-name', local(topic.name)),
-      el('span', 'topic-best', best ? `${t('best')} ${best}` : ''),
-    );
+    const record = el('span', 'topic-best');
+    records.push([topic, record]);
+    node.append(el('span', 'topic-sign', topic.sign), el('span', 'topic-name', local(topic.name)), record);
     node.classList.toggle('last', topic.id === lastTopic);
     return node;
+  }
+
+  // Records follow the timer settings. Updated in place: rebuilding the buttons would lose a tap
+  // that lands while a typed timer value is being committed.
+  function renderRecords() {
+    const timing = loadTiming();
+    for (const [topic, node] of records) {
+      const best = bestRecord(topic.id, timing);
+      node.textContent = best === null ? '' : `${t('best')} ${recordText(best, timing)}`;
+    }
   }
 
   function render() {
@@ -62,7 +74,10 @@ export function createMenu(meta, onStart) {
       node.setAttribute('aria-selected', String(group === activeGroup));
     });
     groupName.textContent = local(activeGroup.name);
+    records = [];
     grid.replaceChildren(...topicsOf(activeGroup).map(topicButton));
+    renderRecords();
+    timer.render();
     tables.root.hidden = activeGroup.id !== TABLES_GROUP;
     tables.render();
   }
@@ -74,6 +89,7 @@ export function createMenu(meta, onStart) {
     root,
     render,
     lastTopic: () => lastTopic,
+    closeTimer: timer.close,
     setLastTopic(topicId) {
       lastTopic = topicId;
       save('lastTopic', topicId);
