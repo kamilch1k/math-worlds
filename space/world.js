@@ -10,6 +10,7 @@ import { createCameraRig } from './camera-rig.js';
 import { createLabels, TOASTS } from './labels.js';
 import { sounds } from './sounds.js';
 import { spaceVizKit } from './viz-kit.js';
+import { createReal } from './real/index.js';
 
 export const META = {
   title: { ru: 'Звёздный рейс', en: 'Star Hop' },
@@ -43,6 +44,7 @@ export async function createWorld(stage) {
   const finale = createFinale(scene, rocket, particles);
   const rig = createCameraRig(camera);
   const labels = createLabels();
+  const real = createReal(stage, { rig, particles, rocket, labels });
   let mode = 'menu';
 
   journey.onArrive = (planet, at) => {
@@ -72,7 +74,11 @@ export async function createWorld(stage) {
 
   return {
     vizKit: spaceVizKit,
+    real,
     update(dt, time) {
+      real.update(dt);
+      // The rocket steps aside while a real object stands.
+      real.steer(dt, mode === 'play' ? HOME.play : null);
       const speed = SPEED[mode] + rocket.boostLevel * BOOST_SPEED + fx.warpLevel * WARP_SPEED;
       sky.update(dt, time, speed);
       rocket.update(dt, time);

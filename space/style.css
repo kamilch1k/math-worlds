@@ -93,6 +93,10 @@ html, body { background: #05030f; }
 .sh-toast span { font-size: 20px; font-weight: 800; color: #bff7ff; text-shadow: 0 0 10px rgba(46, 230, 255, 0.7); }
 .sh-toast.show { animation: toast 2.2s ease-out forwards; }
 
+/* A real problem object stands in the free area: toasts keep to its lower edge. */
+.sh-real .sh-toast { top: calc(var(--sh-floor) - 84px); }
+.sh-short .sh-chip { visibility: hidden; }
+
 @keyframes toast {
   0% { opacity: 0; transform: translateY(14px) scale(0.85); }
   12% { opacity: 1; transform: translateY(0) scale(1.05); }
@@ -108,4 +112,7 @@ html, body { background: #05030f; }
   .sh-toast { top: 104px; left: 10px; right: 10px; }
   .sh-toast strong { font-size: 22px; }
   .sh-toast span { font-size: 15px; }
+  /* A narrow screen has no room under a real object, so its toasts cross the top bar instead. */
+  .sh-real .sh-toast { top: 12px; z-index: 5; }
+  .sh-real .sh-toast strong, .sh-real .sh-toast span { padding: 2px 14px; border-radius: 14px; background: #140e34; }
 }

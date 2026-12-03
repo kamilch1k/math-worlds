@@ -10,6 +10,7 @@ export const TOASTS = {
   landed: { ru: 'Посадка!', en: 'Touchdown!' },
 };
 const TOAST_TIME = 2200;
+export const SHORT_FLOOR = 330;
 
 const STAR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.8z" fill="#ffe27a"/></svg>';
 const PLANET_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="#ff8fb1"/><ellipse cx="12" cy="12" rx="11" ry="3.6" fill="none" stroke="#7ff6ff" stroke-width="2" transform="rotate(-20 12 12)"/></svg>';
@@ -35,6 +36,7 @@ export function createLabels() {
   chip.hidden = true;
   toast.hidden = true;
   let hideTimer = 0;
+  let madeWay = null;
 
   return {
     showChip(show) {
@@ -59,6 +61,14 @@ export function createLabels() {
     },
     hideToast() {
       toast.hidden = true;
+    },
+    // While a real object stands, toasts drop to `floor` (px from the top) and a short screen hides the chip.
+    makeWay(floor) {
+      if (floor === madeWay) return;
+      madeWay = floor;
+      document.body.classList.toggle('sh-real', floor !== null);
+      document.body.classList.toggle('sh-short', floor !== null && floor < SHORT_FLOOR);
+      if (floor !== null) document.body.style.setProperty('--sh-floor', `${floor}px`);
     },
   };
 }

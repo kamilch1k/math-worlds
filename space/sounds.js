@@ -26,5 +26,8 @@ export const sounds = {
     { f: 784, at: 0.25, d: 0.5, type: 'triangle', gain: 0.1 },
     { f: 1175, at: 0.35, d: 0.6, type: 'triangle', gain: 0.08 },
   ]),
+  row: (i) => play([{ f: semis(STAR_ROOT / 2, PENTATONIC[i % PENTATONIC.length]), d: 0.09, type: 'triangle', gain: 0.07 }]),
+  launch: () => play([{ f: 110, to: 660, d: 0.5, type: 'sawtooth', gain: 0.035 }]),
+  shine: () => play([0, 4, 7, 12, 16].map((s, i) => ({ f: semis(STAR_ROOT, s), at: i * 0.05, d: 0.2, gain: 0.05 }))),
   pop: () => play([{ f: 1400 + Math.random() * 600, to: 500, d: 0.2, gain: 0.04 }]),
 };
