@@ -35,7 +35,12 @@ The **Timer** button in the topic menu sets how a round runs; the choice is reme
 
 An example whose own time runs out counts as missed: the answer is shown (with the explanation, if the topic
 has one). The pause button stops every clock and hides the example. Every combination keeps its own record;
-the default one uses the same key as before. Learning a table always has 20 examples and no clock.
+the default one uses the same key as before. A Solve N round where any answer was shown or skipped saves no
+record. Pressing minus at 3 seconds per example turns that limit off. Learning a table always has 20 examples
+and no clock.
+
+After a right answer on an object standing in the world, the card waits for its celebration (at most 1.8 s,
+clocks stopped; any key skips after 0.4 s) before the next question appears.
 
 ## Times tables
 
@@ -44,11 +49,12 @@ The **×** tab has the times-table picker: tap numbers ×1…×10, then
 - **Learn** one table (20 examples in order, then shuffled, no clock);
 - **Practise** the chosen tables as a timed round. The question type is remembered: product (`3×4=?`),
   missing factor (`3×?=12`), related division (`12:3=?`) or mixed; each keeps its own records;
-- **Fill the table**, a sheet as in Math Rush: one table or the whole table (a column per number, each from its
-  square) in three steps: look, fill the gaps (half the boxes), from memory. A right box turns green and moves on
-  to the next empty one; Check shows the mistakes and Peek the answers. Options: shuffled order, tables up to 10
-  instead of 9, start at ×1 instead of the square. From memory has a stopwatch and a best time per table, and a
-  full sheet without peeking marks the table as learned (✓).
+- **Fill the table**, a sheet as in Math Rush: one table (×1 to ×9, or ×10) or the whole table (a column per
+  number, each from its square) in three steps: look, fill the gaps (half the boxes), from memory. A right box
+  turns green and moves on to the next empty one (on phones the OK button stands in for Enter); Check shows the
+  mistakes and Peek the answers. Options: shuffled order, tables up to 10 instead of 9, and for the whole table
+  start at ×1 instead of the square. From memory has a stopwatch and a best time per table (shuffled runs keep
+  their own), and a full sheet without peeking marks the table as learned (✓).
 
 The world answers a right box and celebrates a finished sheet; on a long sheet it answers only some boxes.
 
@@ -62,7 +68,7 @@ The world answers a right box and celebrates a finished sheet; on a long sheet i
   three.js renderer with bloom (`stage.js`) and the page boot (`app.js`).
 - `core/CONTRACTS.md` has the shapes topics, the HUD and the pictures agree on.
 - `<world>/index.html` loads three.js from jsDelivr through an import map and calls `boot()`.
-- `tools/shoot.mjs` takes headless Chrome screenshots for checks.
+- `tools/shoot.mjs` takes muted headless Edge (or Chrome) screenshots for checks.
 - `node tools/test-math.mjs` checks the topics; `node tools/test-round.mjs` checks the clocks and records;
   `node tools/test-sheet.mjs` checks the fill-in table and the question types; `node tools/test-pictures.mjs`
   the real objects and page groups; `node tools/test-astro.mjs` the astronomy facts and problems.
@@ -111,5 +117,5 @@ Then open http://127.0.0.1:8765/. Screenshots:
 node tools/shoot.mjs http://127.0.0.1:8765/blocks/ --wait 3000 --shot menu.png --js "mathWorld.start('add10')" --wait 500 --shot play.png
 ```
 
-Headless Chrome uses software WebGL at a few frames per second, so animations lag behind `--wait`.
+The headless browser uses software WebGL at a few frames per second, so animations lag behind `--wait`.
 Fast-forward the world before a shot with `--js "mathWorld.stage.advance(2)"`.

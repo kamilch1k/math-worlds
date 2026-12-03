@@ -60,8 +60,9 @@ body {
 .lang.active { background: #fff; color: #3b2a9a; }
 
 .worlds {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 24px;
   max-width: 1180px;
   margin: 0 auto;
@@ -69,6 +70,7 @@ body {
 }
 
 .world {
+  flex: 0 1 360px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -89,6 +91,7 @@ body {
 .world-cats .world-picture { background-color: #ffb48a; }
 .world-reef .world-picture { background-color: #2aa7c9; }
 .world-space .world-picture { background-color: #2b1d63; }
+.world-astro .world-picture { background-color: #0b0a14; background-position: center; }
 
 .world-body { position: relative; padding: 18px 20px 22px; }
 .world-title { margin: 0 0 6px; font-size: 26px; font-weight: 900; }
@@ -110,3 +113,4 @@ body {
 .world-cats .world-go { background: #ff7a59; }
 .world-reef .world-go { background: #14a3c7; }
 .world-space .world-go { background: #8b5cf6; }
+.world-astro .world-go { background: #c58b3c; }

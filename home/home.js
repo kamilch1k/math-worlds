@@ -27,6 +27,11 @@ const WORLDS = [
     title: { ru: 'Звёздный рейс', en: 'Star Hop' },
     text: { ru: 'Лети на ракете от планеты к планете', en: 'Fly your rocket from planet to planet' },
   },
+  {
+    id: 'astro',
+    title: { ru: 'Обсерватория', en: 'Observatory' },
+    text: { ru: 'Задачки про настоящие планеты и звёзды', en: 'Puzzles about real planets and stars' },
+  },
 ];
 
 const tagline = document.querySelector('.tagline');
