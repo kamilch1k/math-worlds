@@ -1,0 +1,163 @@
+/* Observatory: deep blue glass cards with warm starlight accents. */
+:root {
+  --font: 'Nunito', system-ui, sans-serif;
+  --title-font: 'Nunito', system-ui, sans-serif;
+  --display-font: 'Unbounded', 'Nunito', sans-serif;
+  --ink: #eef4ff;
+  --muted: #9fb2d8;
+  --card: rgba(9, 18, 44, 0.74);
+  --card-edge: rgba(120, 170, 255, 0.32);
+  --card-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 34px rgba(70, 130, 255, 0.2);
+  --accent: #3d7bff;
+  --accent-ink: #ffffff;
+  --accent-shade: #2149b8;
+  --star: #ffd76a;
+  --key: #1c2c63;
+  --key-ink: #f2f6ff;
+  --key-shade: #0e1738;
+  --good: #46e6b4;
+  --bad: #ff97a8;
+  --time: linear-gradient(90deg, #5fe0ff, #7f8cff, #ffd76a);
+  --x: #ffb454;
+  --focus: rgba(255, 215, 106, 0.4);
+}
+
+html, body { background: #03020a; }
+
+.brand, .title, .result-title { font-family: var(--display-font); letter-spacing: 0.01em; }
+.title {
+  background: linear-gradient(90deg, #ffe7a8, #8fd0ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.back, .brand, .icon-button { border: 1px solid var(--card-edge); }
+.time-bar { background: rgba(255, 255, 255, 0.1); }
+.problem { text-shadow: 0 0 18px rgba(61, 123, 255, 0.75); }
+.answer { background: rgba(255, 255, 255, 0.06); border-color: var(--star); color: var(--ink); }
+.key { border: 1px solid rgba(255, 255, 255, 0.08); }
+.topic.last { outline-color: var(--star); }
+.result-score { color: var(--star); text-shadow: 0 0 24px rgba(255, 215, 106, 0.55); }
+.toggle, .lang { color: var(--ink); }
+
+/* Dark blink between places. */
+.astro-fade { position: fixed; inset: 0; background: #03020a; opacity: 0; pointer-events: none; }
+.astro-fade.out { animation: astro-fade 0.7s ease-in; }
+@keyframes astro-fade { from { opacity: 1; } to { opacity: 0; } }
+
+/* Name tags in the 3D picture */
+.astro-labels { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.astro-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  justify-items: center;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(6, 12, 32, 0.66);
+  border: 1px solid rgba(130, 180, 255, 0.3);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.astro-label span + span { color: var(--star); }
+.astro-label.small { padding: 1px 7px; font-size: 12px; background: rgba(6, 12, 32, 0.5); border-color: transparent; }
+.astro-label.counter { color: var(--star); font-size: 18px; border-color: rgba(255, 215, 106, 0.55); }
+.astro-label.big { font-family: var(--display-font); font-size: 18px; }
+.astro-label.note { background: none; border: 0; color: #b8c8ee; font-size: 13px; font-weight: 700; text-shadow: 0 1px 4px #000; }
+
+/* Explore mode: planet buttons, hint, fact card */
+.astro-explore { position: fixed; inset: 0; pointer-events: none; }
+.astro-picker {
+  position: fixed;
+  top: 68px;
+  left: 12px;
+  max-width: calc(var(--free-width) - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.astro-pick {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--card-edge);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+.astro-pick::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 8px var(--dot); }
+.astro-pick.active { background: var(--accent); border-color: #fff; }
+.astro-hint {
+  position: fixed;
+  top: 156px;
+  left: 12px;
+  width: calc(var(--free-width) - 24px);
+  margin: 0;
+  text-align: center;
+  color: #dbe6ff;
+  font-size: 15px;
+  font-weight: 800;
+  text-shadow: 0 1px 6px #000, 0 0 12px #000;
+}
+.astro-card {
+  position: fixed;
+  top: calc(var(--free-height) - 18px);
+  left: 18px;
+  width: 320px;
+  max-height: calc(var(--free-height) - 140px);
+  transform: translateY(-100%);
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--card);
+  border: 2px solid var(--card-edge);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ink);
+  pointer-events: auto;
+}
+.astro-card header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.astro-card h2 { margin: 0; font-family: var(--display-font); font-size: 22px; color: var(--star); }
+.astro-back { padding: 8px 12px; border-radius: 999px; background: var(--key); color: var(--key-ink); font-size: 13px; font-weight: 800; }
+.astro-card dl { margin: 10px 0; display: grid; gap: 5px; }
+.astro-card dl div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(140, 180, 255, 0.18); }
+.astro-card dt { color: var(--muted); font-weight: 700; }
+.astro-card dd { margin: 0; font-weight: 900; }
+.astro-fact { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; }
+
+@media (max-width: 859px) {
+  .astro-label { font-size: 12px; padding: 2px 7px; }
+  .astro-label.small { font-size: 10px; padding: 0 4px; }
+  .astro-label.counter, .astro-label.big { font-size: 14px; }
+  .astro-label.note { font-size: 11px; }
+  .astro-picker { top: 62px; flex-wrap: nowrap; }
+  .astro-pick { min-height: 30px; font-size: 12px; }
+  .astro-hint { top: 104px; font-size: 12px; }
+  .astro-card {
+    top: calc(var(--free-height) - 4px);
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: calc(var(--free-height) - 110px);
+    padding: 8px 12px;
+    border-radius: 16px;
+  }
+  .astro-card h2 { font-size: 16px; }
+  .astro-back { padding: 5px 9px; font-size: 11px; }
+  .astro-card dl { margin: 5px 0; grid-template-columns: 1fr 1fr; gap: 2px 12px; font-size: 12px; }
+  .astro-fact { font-size: 12px; }
+}
