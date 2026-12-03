@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { damp } from './util.js';
+import { frameBox } from './real/framing.js';
 
 const BASE_FOV = 48;
 const MAX_FOV = 130;
@@ -8,13 +9,18 @@ const FREE_WIDTH = 58;
 const FREE_HEIGHT = 40;
 const MOVE_RATE = 1.1;
 const LOOK_RATE = 1.8;
+// Quicker onto a real object: its question is already on the card.
+const SUBJECT_RATE = 3.2;
 const END_DISTANCE = 8.2;
 const END_HEIGHT = 3.4;
 // How far the view tilts up for the whale; more would hide the clam on phones.
 const LIFT_LOOK = 1.6;
 const tanHalf = (deg) => Math.tan(THREE.MathUtils.degToRad(deg / 2));
 
-/** Moves the camera: slow drift on the menu, a steady view in play, an orbit round the chest at the end. */
+/**
+ * Moves the camera: slow drift on the menu, a steady view in play, an orbit round the chest at the end,
+ * and a close look from above whenever a real object (a world box) is in focus.
+ */
 export function createDirector(camera) {
   const pos = new THREE.Vector3();
   const look = new THREE.Vector3();
@@ -25,8 +31,14 @@ export function createDirector(camera) {
   let started = 0;
   let snapped = false;
   let lift = 0;
+  let subject = null;
+  let subjectFov = BASE_FOV;
 
   function aim(t) {
+    if (subject && camera.view) {
+      subjectFov = frameBox(camera, subject, wantPos, wantLook);
+      return;
+    }
     if (mode === 'menu') {
       const a = Math.sin(t * 0.045) * 0.65;
       wantPos.set(Math.sin(a) * 15, 5.4 + Math.sin(t * 0.11) * 0.8, Math.cos(a) * 15 - 1);
@@ -55,7 +67,8 @@ export function createDirector(camera) {
       (tanHalf(FREE_WIDTH) * view.fullHeight) / freeWidth,
       (tanHalf(FREE_HEIGHT) * view.fullHeight) / freeHeight,
     );
-    const fov = Math.min(MAX_FOV, THREE.MathUtils.radToDeg(2 * Math.atan(need)));
+    const wide = subject ? subjectFov : THREE.MathUtils.radToDeg(2 * Math.atan(need));
+    const fov = Math.min(MAX_FOV, wide);
     const next = snapped ? damp(camera.fov, fov, 3, dt) : fov;
     if (Math.abs(next - camera.fov) > 0.01) {
       camera.fov = next;
@@ -75,6 +88,9 @@ export function createDirector(camera) {
       focus.copy(center);
       started = t;
     },
+    focus(box) {
+      subject = box;
+    },
     // 0..1: tilts the view up to watch something overhead.
     setLift(value) {
       lift = value;
@@ -85,12 +101,14 @@ export function createDirector(camera) {
         pos.copy(wantPos);
         look.copy(wantLook);
       }
-      pos.x = damp(pos.x, wantPos.x, MOVE_RATE, dt);
-      pos.y = damp(pos.y, wantPos.y, MOVE_RATE, dt);
-      pos.z = damp(pos.z, wantPos.z, MOVE_RATE, dt);
-      look.x = damp(look.x, wantLook.x, LOOK_RATE, dt);
-      look.y = damp(look.y, wantLook.y, LOOK_RATE, dt);
-      look.z = damp(look.z, wantLook.z, LOOK_RATE, dt);
+      const move = subject ? SUBJECT_RATE : MOVE_RATE;
+      const turn = subject ? SUBJECT_RATE : LOOK_RATE;
+      pos.x = damp(pos.x, wantPos.x, move, dt);
+      pos.y = damp(pos.y, wantPos.y, move, dt);
+      pos.z = damp(pos.z, wantPos.z, move, dt);
+      look.x = damp(look.x, wantLook.x, turn, dt);
+      look.y = damp(look.y, wantLook.y, turn, dt);
+      look.z = damp(look.z, wantLook.z, turn, dt);
       camera.position.copy(pos);
       camera.lookAt(look);
       if (camera.view) fitLens(dt);

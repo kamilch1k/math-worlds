@@ -1,6 +1,6 @@
 import { el, button } from './dom.js';
 import { t, local } from './i18n.js';
-import { GROUPS, TOPICS, topicById } from './math.js';
+import { menuGroups, topicsIn, topicById } from './math.js';
 import { bestRecord } from './round.js';
 import { loadTiming } from './timing.js';
 import { createTimerMenu, recordText } from './timer-menu.js';
@@ -9,11 +9,11 @@ import { createTablePicker } from './table-picker.js';
 
 const LETTER = /^[a-z]$/;
 const TABLES_GROUP = 'muldiv';
-const groupOf = (topicId) => GROUPS.find((group) => group.id === topicById(topicId).group) ?? GROUPS[0];
-const topicsOf = (group) => TOPICS.filter((topic) => topic.group === group.id);
 
 /** The topic card: world title, timer control, one sign tab per topic group, and the group's topics with records. */
 export function createMenu(meta, onStart, onSheet) {
+  const groups = menuGroups(meta.groups);
+  const groupOf = (topicId) => groups.find((group) => group.id === topicById(topicId).group);
   const root = el('section', 'card menu');
   const title = el('h1', 'title');
   const subtitle = el('p', 'subtitle');
@@ -28,10 +28,12 @@ export function createMenu(meta, onStart, onSheet) {
   // [topic, node] of the record line on every topic button shown.
   let records = [];
 
-  let lastTopic = topicById(load('lastTopic', TOPICS[0].id)).id;
-  let activeGroup = GROUPS.find((group) => group.id === load('menuTab', null)) ?? groupOf(lastTopic);
+  // Pages share the saved topic and tab; one this page does not list gives way to its first.
+  let lastTopic = topicById(load('lastTopic', '')).id;
+  if (!groupOf(lastTopic)) lastTopic = topicsIn(groups[0].id)[0].id;
+  let activeGroup = groups.find((group) => group.id === load('menuTab', null)) ?? groupOf(lastTopic);
 
-  const tabButtons = GROUPS.map((group) => {
+  const tabButtons = groups.map((group) => {
     const node = button('tab', group.sign, () => {
       activeGroup = group;
       save('menuTab', group.id);
@@ -43,6 +45,7 @@ export function createMenu(meta, onStart, onSheet) {
     return node;
   });
   tabs.append(...tabButtons);
+  tabs.hidden = groups.length === 1;
 
   function topicButton(topic) {
     const node = button('topic', '', () => onStart(topic.id));
@@ -66,7 +69,7 @@ export function createMenu(meta, onStart, onSheet) {
   function render() {
     title.textContent = local(meta.title);
     subtitle.textContent = local(meta.subtitle);
-    GROUPS.forEach((group, i) => {
+    groups.forEach((group, i) => {
       const node = tabButtons[i];
       node.title = local(group.name);
       node.setAttribute('aria-label', local(group.name));
@@ -75,7 +78,7 @@ export function createMenu(meta, onStart, onSheet) {
     });
     groupName.textContent = local(activeGroup.name);
     records = [];
-    grid.replaceChildren(...topicsOf(activeGroup).map(topicButton));
+    grid.replaceChildren(...topicsIn(activeGroup.id).map(topicButton));
     renderRecords();
     timer.render();
     tables.root.hidden = activeGroup.id !== TABLES_GROUP;

@@ -29,6 +29,11 @@ export const TEXTURES = {
   emberBrick: bricksOf(['#a5362c', '#932d28', '#b44232'], '#3a1416'),
   blackBrick: bricksOf(['#4c3b4c', '#443442', '#574456'], '#1e1522', { height: 8, shine: '#715a72' }),
   emberGlass: windowOf('#3a1416', '#5a2020', ['#ffd36b', '#ff7a1a']),
+  // Even grain without cracks, so the gaps between counted squares are the only lines.
+  emberSoil: speckled(['#6e2f2a', '#642a26', '#7a352e'], [[['#8f4436'], 12], [['#4e1f1d'], 10]]),
+  cinder: speckled(['#c8662f', '#bc5d29', '#d47035'], [[['#e5874a'], 12], [['#9c4a22'], 8]]),
+  // One pane to a face, so the windows of a counting wall count as one each.
+  emberPane: polished(['#ff9d2e', '#f78f22', '#ffab3c'], '#ffd98a', '#a8461a'),
   charLog: bark(['#33282b', '#221b1e', '#43353a']),
   charTop: rings(['#2a2124', '#1e181b'], ['#5a463e', '#4a3832']),
   emberLeaves,

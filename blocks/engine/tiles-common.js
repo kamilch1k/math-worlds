@@ -54,6 +54,29 @@ export const COMMON_TILES = {
   ),
   amethyst: AMETHYST,
   question,
+  // One large brick filling a face, so a block of it counts as one.
+  bigBrick(p) {
+    polished(['#c2573e', '#b9503a', '#cb5f45'], '#e8957a', '#7a2e20')(p);
+    p.speckle(['#a94733', '#d26a4f'], 22);
+  },
+  // One stone slab and one board filling a face: floors, paths and rafts count by these.
+  bigStone: polished(['#a9aab1', '#9d9ea5', '#b4b5bb'], '#d6d7dc', '#66676e'),
+  bigPlank(p) {
+    polished(['#c98f52', '#c08748', '#d29859'], '#e9bd80', '#7d5130')(p);
+    for (const x of [4, 9, 12]) {
+      for (let y = 2 + (x % 3); y < 14; y++) p.set(x, y, '#b0773c');
+    }
+    for (const y of [2, 13]) p.set(7, y, '#5a3a1c');
+  },
+  // White with a little grain: small things tint it any colour.
+  plain: speckled(['#ffffff', '#f6f6f6', '#fcfcfc'], [[['#e8e8e8'], 14]]),
+  crate(p) {
+    planksOf(['#d79a55', '#c88b48', '#e0a763'], '#8a5a2e', '#bb7f3e')(p);
+    p.each((x, y) => {
+      const frame = x < 2 || y < 2 || x > 13 || y > 13;
+      if (frame || Math.abs(x - y) < 2) p.set(x, y, frame && (x === 0 || y === 0 || x === 15 || y === 15) ? '#5a3818' : '#9a6630');
+    });
+  },
   snow(p) {
     polished(['#e3ebf4', '#dae4ef', '#eaf0f7'], '#ffffff', '#a9bdd6')(p);
     p.speckle(['#c6d5e6', '#cfdcea'], 14);

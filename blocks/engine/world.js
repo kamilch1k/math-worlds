@@ -17,6 +17,7 @@ import { createCubePet } from './pet.js';
 import { createDirector } from './camera.js';
 import { createTunes } from './sounds.js';
 import { createVizKit } from './viz-kit.js';
+import { createReal } from './real/index.js';
 import { uTime } from './materials.js';
 
 const WAVE_EVERY = 9;
@@ -30,7 +31,8 @@ function createScenery(stage, biome, atlas) {
   const reserved = reservedBy(biome.layout, biome.treasure);
   const terrain = createTerrain(biome, atlas, reserved);
   scene.add(terrain.mesh);
-  if (biome.plants) scene.add(createPlants(terrain, biome.plants, reserved));
+  const plants = biome.plants ? createPlants(terrain, biome.plants, reserved) : null;
+  if (plants) scene.add(plants);
   const particles = {
     lit: createParticles(scene, { max: 900, lit: true }),
     glow: createParticles(scene, { max: 1400, lit: false }),
@@ -39,18 +41,19 @@ function createScenery(stage, biome, atlas) {
   const flows = biome.flows ? createFlows(scene, sky, particles, biome.flows) : null;
   const ambient = createAmbient(particles, biome.ambient);
   const parts = [sky, clouds, liquid, flows, ambient, particles.lit, particles.glow].filter(Boolean);
-  return { sky, terrain, particles, ambient, parts };
+  return { sky, terrain, plants, particles, ambient, parts };
 }
 
 /**
  * Cube Isle on one biome (isles/<id>/index.js, see BIOMES.md): every right answer adds to a structure.
- * Returns the world hooks core boot() expects.
+ * Returns the world hooks core boot() expects; multiplication, division and area problems stand
+ * in the scene as real things (real/).
  */
 export async function createIsleWorld(stage, biome) {
   const { scene, camera } = stage;
   const { layout, structure } = biome;
   const atlas = createAtlas(biome.textures);
-  const { sky, terrain, particles, ambient, parts } = createScenery(stage, biome, atlas);
+  const { sky, terrain, plants, particles, ambient, parts } = createScenery(stage, biome, atlas);
   const tunes = createTunes(structure.sound);
   const view = () => camera.position;
   const area = new THREE.Vector3(layout.focus.x, layout.ground, layout.focus.z);
@@ -107,6 +110,7 @@ export async function createIsleWorld(stage, biome) {
     shake: (amount) => director.nudge(amount),
   };
   if (biome.extras) extras = (await biome.extras(game)) ?? {};
+  const real = createReal({ scene, camera, atlas, terrain, plants, biome, director, particles: particles.lit, area, build, treasure: gems });
 
   const focus = new THREE.Vector3();
   const stepCentre = new THREE.Vector3();
@@ -132,11 +136,27 @@ export async function createIsleWorld(stage, biome) {
     effects.hideBubble();
   }
 
+  // A right answer adds to the structure; the hero, the pet and the island answer to it.
+  function grow(result) {
+    const step = build.placeNext(stepCentre);
+    hero.celebrate(result.solved - 1, step);
+    pet.cheer(result.streak);
+    // Once everything is built, each right answer still brings a gift gem.
+    if (!step) gems.bonus(crown());
+    biome.streak(result.streak, game);
+    frameBuild();
+    director.nudge(0.25);
+    extras.onCorrect?.(result);
+  }
+
   return {
+    real: { make: real.make },
     vizKit: createVizKit(atlas, biome.viz, { ...HERO_COLORS, ...biome.hero.colors }),
     update(dt, time) {
       uTime.value = time;
       for (const part of updaters) part.update(dt, time);
+      // After the director, so number boards face where the camera now is.
+      real.update(dt);
       extras.update?.(dt, time);
       if (playing) return;
       waveClock += dt;
@@ -147,6 +167,7 @@ export async function createIsleWorld(stage, biome) {
     },
     onMenu() {
       playing = false;
+      real.drop();
       setEvening(false);
       build.setGhost(0);
       director.setMode('menu');
@@ -154,6 +175,7 @@ export async function createIsleWorld(stage, biome) {
     },
     onRoundStart(info) {
       playing = true;
+      real.drop();
       setEvening(false);
       build.reset();
       build.setGhost(1);
@@ -164,15 +186,7 @@ export async function createIsleWorld(stage, biome) {
       extras.onRoundStart?.(info);
     },
     onCorrect(result) {
-      const step = build.placeNext(stepCentre);
-      hero.celebrate(result.solved - 1, step);
-      pet.cheer(result.streak);
-      // Once everything is built, each right answer still brings a gift gem.
-      if (!step) gems.bonus(crown());
-      biome.streak(result.streak, game);
-      frameBuild();
-      director.nudge(0.25);
-      extras.onCorrect?.(result);
+      real.afterArrival(() => grow(result));
     },
     onWrong(result) {
       hero.headTop(spot);
@@ -185,6 +199,7 @@ export async function createIsleWorld(stage, biome) {
     },
     onRoundEnd(stats) {
       playing = false;
+      real.flush();
       setEvening(true);
       build.setGhost(0);
       effects.confetti();

@@ -129,7 +129,7 @@ function createRocks(scene, material) {
   return tops;
 }
 
-function starGeometry() {
+export function starGeometry() {
   const shape = new THREE.Shape();
   const arms = 5;
   for (let i = 0; i <= arms * 2; i++) {

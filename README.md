@@ -8,7 +8,9 @@ fractions (`frac`, with reducing: simplify a fraction, simplify bigger ones, fin
 only lowest terms count, and an equal but unreduced answer just asks to go on), equations (`eq`),
 order of operations (`expr`), geometry: area and perimeter (`geo`), and negative numbers on a scale,
 coordinates and temperature (`neg`). Most problems have a step-by-step
-animated explanation and a 3D picture.
+animated explanation and a 3D picture. A world may instead stand the thing being counted in the scene (times,
+dividing and area: `world.real`). An eighth group, astronomy word problems (`astro`), is only listed by a page
+that asks for it.
 
 | Folder | World |
 | --- | --- |
@@ -16,6 +18,7 @@ animated explanation and a 3D picture.
 | `cats/` | Cat Café: kittens move in as you solve |
 | `reef/` | Deep Reef: new fish hatch and join your school |
 | `space/` | Star Hop: a rocket flies to new planets |
+| `astro/` | Observatory, the astronomy section: word problems in a 3D solar system, on planet surfaces and by far stars, plus an explore mode with fact cards |
 
 Sound starts off on every page; turn it on with the gear button (remembered in localStorage).
 
@@ -53,20 +56,23 @@ The world answers a right box and celebrates a finished sheet; on a long sheet i
 
 - `core/` shared by every world: the topic registry (`math.js`) and topics (`topics/`), the round and
   scoring (`round.js`) with its timer settings (`timing.js`), the HUD (`hud.js`, `menu.js`, `timer-menu.js`,
-  `play-panel.js`, `play-clock.js`, `result-card.js`, `explain.js`, `tokens.js`, `settings-panel.js`,
-  `table-picker.js`, `hud.css`, `timer.css`), the fill-in times table (`sheet/`), 3D problem pictures (`viz/`), synth sound (`sound.js`),
+  `play-panel.js`, `play-clock.js`, `result-card.js`, `explain.js`, `story.js`, `tokens.js`, `settings-panel.js`,
+  `table-picker.js`, `hud.css`, `timer.css`, `story.css`), the fill-in times table (`sheet/`), 3D problem pictures (`viz/`),
+  who shows them (`pictures.js`: the floating tray or an object in the world), synth sound (`sound.js`),
   three.js renderer with bloom (`stage.js`) and the page boot (`app.js`).
 - `core/CONTRACTS.md` has the shapes topics, the HUD and the pictures agree on.
 - `<world>/index.html` loads three.js from jsDelivr through an import map and calls `boot()`.
 - `tools/shoot.mjs` takes headless Chrome screenshots for checks.
 - `node tools/test-math.mjs` checks the topics; `node tools/test-round.mjs` checks the clocks and records;
-  `node tools/test-sheet.mjs` checks the fill-in table and the question types.
+  `node tools/test-sheet.mjs` checks the fill-in table and the question types; `node tools/test-pictures.mjs`
+  the real objects and page groups; `node tools/test-astro.mjs` the astronomy facts and problems.
 
 ## World contract
 
 ```js
 import { boot } from '../core/app.js';
 boot(createWorld, { title: { ru, en }, subtitle: { ru, en }, stage: { fov, exposure, bloom } });
+// optional: groups: ['astro', 'muldiv'], the topic groups this page's menu lists
 ```
 
 `createWorld(stage)` may be async and returns an object with any of these hooks:
@@ -76,6 +82,8 @@ boot(createWorld, { title: { ru, en }, subtitle: { ru, en }, stage: { fov, expos
 | `update(dt, time)` | every frame | seconds since last frame, total seconds |
 | `onMenu()` | topic menu shown (also at load, and when a round is given up from the pause card) | none |
 | `onRoundStart({ topic })` | round starts | `topic.id`, `topic.sign`, `topic.name` |
+| `onProblem(problem)` | every new problem of a round | `problem` |
+| `onExplainStep(step, index, problem)` | each step of an explanation | the step, its index, the problem |
 | `onCorrect(result)` | right answer | `{ points, streak, solved, problem }` |
 | `onWrong(result)` | wrong answer, or the example's time ran out | `{ tries, revealed, problem }`; `revealed` is `true` once the answer is shown (2nd miss or time out, which also sets `timedOut`) |
 | `onRoundEnd(stats)` | round over: time up, set done, or Finish | `{ solved, score, bestStreak, newBest, time, best, timing }` |
@@ -85,7 +93,8 @@ boot(createWorld, { title: { ru, en }, subtitle: { ru, en }, stage: { fov, expos
 Worlds usually need only `problem.topic` and `problem.full`.
 
 `stage` gives `THREE`, `scene`, `camera`, `renderer`, `composer`, `bloomPass`.
-A world may also give `vizKit` to theme the 3D problem pictures (see `core/CONTRACTS.md`).
+A world may also give `vizKit` to theme the 3D problem pictures, and `real` to show a problem as an object in the
+world instead of a floating picture (both in `core/CONTRACTS.md`).
 The HUD sits on the right (wide screens) or bottom (phones); the stage already shifts the camera
 centre into the free area, so aim the camera at the world as if the HUD were not there.
 Worlds play their own sounds with `play(notes)` from `core/sound.js`, which stays silent while sound is off.

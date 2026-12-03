@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { local } from '../../core/i18n.js';
 import { SYSTEMS } from '../../core/topics/astro/data.js';
 import { createSceneCache } from '../scene-cache.js';
-import { createHanger, createHangs, levelPitch } from '../surface/hang.js';
+import { createHanger, createHangs, levelPitch, backFog } from '../surface/hang.js';
 import { trappist, kepler186 } from './stars.js';
 import { hotBlue } from './storm.js';
 import { betelgeuse, rogue } from './deep.js';
@@ -11,9 +11,6 @@ import { milkyWay } from './galaxy.js';
 import { proxima, kepler16 } from './exo-land.js';
 import { cancri, k218 } from './exo-sea.js';
 import { alienOcean } from './ocean.js';
-
-// How far back the camera stands from a system scene on a wide screen.
-const WIDE_DISTANCE = 12;
 
 const BUILDERS = {
   trappist1: trappist,
@@ -62,12 +59,7 @@ export function createSystems(stage, maps) {
     },
     frame() {
       hangs.frame();
-      const { fog } = stage.scene;
-      if (!fog || !current.fog) return;
-      // On a phone the camera stands much farther back, so the haze moves back with it.
-      const back = Math.max(0, stage.camera.position.distanceTo(shot.target) - WIDE_DISTANCE);
-      fog.near = current.fog[1] + back;
-      fog.far = current.fog[2] + back;
+      backFog(stage, current.fog, shot.target);
     },
   };
 }

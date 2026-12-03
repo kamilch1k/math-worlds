@@ -61,6 +61,25 @@ export default {
     floor: 'tuff', positive: 'emberBrick', warm: 'emberBrick', card: 'tuff', frame: 'blackBrick', cap: 'obsidian',
     roles: { beam: '#5a2a30', pan: '#f0d2bc', stand: '#6b5a66', plate: '#fff0e6' },
   },
+  // What the maths objects are made of (engine/real).
+  real: {
+    soil: 'emberSoil',
+    sand: 'cinder',
+    edge: 'blackBrick',
+    wall: ['obsidian'],
+    floor: ['bigBrick', 'bigStone'],
+    pontoon: 'stone',
+    frame: 'blackBrick',
+    pane: 'emberPane',
+    rowShade: [1.6, 0.8],
+    mortar: '#0d0810',
+    pallet: '#3a2228',
+    wheat: ['#8a3a1a', '#ffc23a', '#ff6a1a'],
+    cropGlow: 0.25,
+    sprout: '#ffa22e',
+    flowers: ['#ff4d1a', '#ffc23a', '#c77dff', '#4fe0d0'],
+    friends: [],
+  },
   // Streaks wake the volcano (game.erupt comes from extras).
   streak(streak, game) {
     if (streak % 10 === 0) {

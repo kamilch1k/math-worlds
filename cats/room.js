@@ -3,7 +3,7 @@ import { Kit, ball, shaped, toonMaterial, outlineMaterial } from './toon.js';
 import { addDecor } from './decor.js';
 import { addStringLights } from './lights.js';
 
-const ROOM = { half: 7, back: -6, front: 6, height: 5.4 };
+const ROOM = { half: 7, back: -6, front: 10, height: 5.4 };
 const WINDOW = { half: 2.4, bottom: 1.0, top: 4.0 };
 const WALL_DEPTH = 0.3;
 const PLANK = 0.46;

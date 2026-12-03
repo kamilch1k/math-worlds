@@ -13,12 +13,12 @@ function inject(source, after) {
  * Adds GLSL to a built-in three.js material without copying its shaders.
  * vertex / fragment map a chunk name to code that runs right after that chunk.
  */
-export function patchShader(material, key, { vertexHead = '', vertex = {}, fragment = {}, uniforms = {} }) {
+export function patchShader(material, key, { vertexHead = '', vertex = {}, fragmentHead = '', fragment = {}, uniforms = {} }) {
   material.customProgramCacheKey = () => key;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = `${vertexHead}\n${inject(shader.vertexShader, vertex)}`;
-    shader.fragmentShader = inject(shader.fragmentShader, fragment);
+    shader.fragmentShader = `${fragmentHead}\n${inject(shader.fragmentShader, fragment)}`;
   };
   return material;
 }

@@ -124,5 +124,10 @@ export function createViz(stage, worldKit) {
       waiting = null;
       retire();
     },
+    // The next problem is shown elsewhere: a picture in its payoff finishes it and leaves by itself.
+    dismiss() {
+      waiting = null;
+      if (!current?.finished) retire();
+    },
   };
 }

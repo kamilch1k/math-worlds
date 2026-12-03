@@ -8,7 +8,6 @@ import { HOP_HEIGHT } from './astronaut.js';
 import { thermometer, scales, jumpPost } from './props.js';
 
 const POST_X = 0.85;
-const ITEM_WORDS = [['dog', /\bdog\b/i], ['backpack', /backpack/i], ['stone', /\brock\b|scales showed/i]];
 
 const tag = (x, y, text, kind = 'name') => ({ kind, over: true, at: (out) => out.set(x, y, 0), text: () => [text()].filter(Boolean) });
 
@@ -70,17 +69,17 @@ export function createActions(group, astronaut) {
     };
   }
 
-  function weigh({ facts }) {
+  // item: 'astronaut' on the plate, or the thing lying there while the astronaut watches.
+  function weigh({ facts, item }) {
     const times = BODIES.moon.jumpTimes;
     const given = measured(facts, UNITS.kg);
     const earth = given.earth ?? (given.there === undefined ? null : given.there * times);
     const moon = given.there ?? (earth === null ? null : earth / times);
     const home = reading(facts, given.earth, earth);
     const here = reading(facts, given.there, moon);
-    const words = facts.problem?.prompt?.en ?? '';
-    const item = ITEM_WORDS.find(([, pattern]) => pattern.test(words))?.[0] ?? null;
+    const thing = item === 'astronaut' ? null : item;
     weigher.group.visible = true;
-    weigher.load(item);
+    weigher.load(thing);
     let shown;
     const dial = () => {
       const next = here();
@@ -88,11 +87,11 @@ export function createActions(group, astronaut) {
       shown = next;
     };
     dial();
-    astronaut.group.position.set(item ? -1.3 : 0, item ? 0 : 0.16, 0);
+    astronaut.group.position.set(thing ? -1.3 : 0, thing ? 0 : 0.16, 0);
     return {
       shot: { x: 0.2, y: 1.35, halfH: 1.8 },
       labels: [
-        tag(item ? 0 : -1.15, item ? 1.2 : 1.35, () => `${local(BODIES.earth.name)}: ${home()} ${local(UNITS.kg)}`),
+        tag(thing ? 0 : -1.15, thing ? 1.2 : 1.35, () => `${local(BODIES.earth.name)}: ${home()} ${local(UNITS.kg)}`),
         tag(0.92, 2.35, () => `${local(BODIES.moon.name)}: ${here()} ${local(UNITS.kg)}`, 'counter'),
       ],
       update: dial,
@@ -141,7 +140,7 @@ export function createActions(group, astronaut) {
       astronaut.group.position.set(0, 0, 0);
       astronaut.group.rotation.y = 0;
       astronaut.hop(null);
-      live = { ...(kinds[spec.action] ?? look)({ ...context, body: spec.body }), facts: context.facts, opened: false };
+      live = { ...(kinds[spec.action] ?? look)({ ...context, ...spec }), facts: context.facts, opened: false };
       return live;
     },
     update(dt, time) {

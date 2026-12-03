@@ -7,8 +7,9 @@ const MIN_ORBIT_FRAME = VIEW.earth.orbit;
 // Angles (0 is nearest the camera) for the planets a question is about, by how many there are.
 const SLOTS = { 1: [-0.85], 2: [-0.95, 0.9], 3: [-1.15, -0.1, 1.15], 4: [-1.3, -0.45, 0.45, 1.3] };
 const LINEUP = { width: 18, radius: 5.2, gap: 0.035 };
-// How far each body's picture reaches sideways, in radii (rings stick out).
+// How far each body's picture reaches sideways and up, in radii (rings stick out; Uranus's stand upright).
 const EXTENT = { saturn: 2.15, uranus: 1.15 };
+const HEIGHT = { uranus: 2.05 };
 // Other planets this close (radians) to an asked-about one are moved out of its way.
 const CLEARANCE = 0.5;
 
@@ -70,16 +71,22 @@ export function orbitsShot(ids) {
 
 export const yearShot = (id) => orbitShot(Math.max(VIEW[id].orbit, VIEW.mercury.orbit), 0.95);
 
+// Turned a good way from the Sun's direction, so part of the night side shows.
+const sunnyYaw = (at) => Math.atan2(-at.x, -at.z) + 0.75;
+
 /** A close look at one body from its sunny side; it follows the body as it moves. */
 export function focusShot(clock, id) {
   const target = new THREE.Vector3();
   const reach = id === 'sun' ? 1.5 : id === 'saturn' ? 2.35 : 1.35;
   const size = VIEW[id].size * reach;
+  const tall = VIEW[id].size * Math.max(reach, HEIGHT[id] ?? 0);
+  // The Moon goes beside the Earth as seen by the camera: a far camera (a phone's) would
+  // otherwise find the Earth standing in front of it.
+  if (id === 'moon') clock.angle.moon = sunnyYaw(clock.position('earth', target)) - Math.PI / 2;
   return () => {
     clock.position(id, target);
-    // Turned a good way from the Sun's direction, so part of the night side shows.
-    const yaw = id === 'sun' ? 0 : Math.atan2(-target.x, -target.z) + 0.75;
-    return { target, halfW: size, halfH: size, yaw, pitch: 0.16 };
+    const yaw = id === 'sun' ? 0 : sunnyYaw(target);
+    return { target, halfW: size, halfH: tall, yaw, pitch: 0.16 };
   };
 }
 
@@ -103,10 +110,11 @@ export function lineup(ids) {
     left += slot + gap * scale;
   });
   const tall = (biggest * scale) / 2;
+  const ringTop = Math.max(...ids.map((id) => spots[id].radius * (HEIGHT[id] ?? 0)));
   const shot = () => ({
     target: new THREE.Vector3(0, -tall * 0.14, 0),
     halfW: width / 2 + tall * 0.08 + 0.8,
-    halfH: tall * 1.3 + 0.4,
+    halfH: Math.max(tall * 1.3, ringTop + tall * 0.14) + 0.4,
     yaw: 0,
     pitch: 0.03,
   });

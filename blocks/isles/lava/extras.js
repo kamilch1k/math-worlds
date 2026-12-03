@@ -27,7 +27,8 @@ export function extras(game) {
     createLeapers(scene, particles, {
       count: 3,
       y: biome.liquid.y,
-      ring: { x: 0, z: 0, radius: [16, 20], arc: [-1, 1.6] },
+      // Off to the left: the lava in front is where rafts float.
+      ring: { x: 0, z: 0, radius: [16, 20], arc: [-1.7, -0.75] },
       parts: HOPPER,
       every: [1.5, 5],
       splash: ['#ffb02e', '#ff5a1a'],

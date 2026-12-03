@@ -17,8 +17,8 @@ const SCREENS = ['menu', 'play', 'explain', 'result', 'sheet'];
 /**
  * Builds the page overlay: top bar, topic menu, play card, explanation card, result card, fill-in table sheet.
  * handlers: onStart(topicId), onAnswer(value), onHelp(), onPause(paused), onFinish(), onExplainStep(step, i),
- * onExplainClose(), onMenu(), onSafeArea({ right, bottom }), onSheet(table | null); sheetCheer is how the
- * world answers the sheet (core/sheet/reactions.js).
+ * onExplainClose(), onMenu(), onSafeArea({ right, bottom }), onSheet(table | null), onSheetFact(problem | null);
+ * sheetCheer is how the world answers the sheet (core/sheet/reactions.js).
  */
 export function createHud(meta, handlers) {
   const root = el('div', 'hud');
@@ -41,7 +41,12 @@ export function createHud(meta, handlers) {
 
   const result = createResultCard({ onAgain: () => handlers.onStart(menu.lastTopic()), onTopics: handlers.onMenu });
 
-  const sheet = createSheetScreen({ onClose: handlers.onMenu, onPractice: handlers.onStart, cheer: handlers.sheetCheer });
+  const sheet = createSheetScreen({
+    onClose: handlers.onMenu,
+    onPractice: handlers.onStart,
+    onFact: handlers.onSheetFact,
+    cheer: handlers.sheetCheer,
+  });
 
   const cards = { menu: menu.root, play: play.root, explain: explain.root, result: result.root, sheet: sheet.root };
   const side = el('div', 'side');
@@ -67,7 +72,9 @@ export function createHud(meta, handlers) {
     if (screen !== 'explain') explain.close();
     if (screen !== 'sheet') sheet.close();
     root.dataset.screen = screen;
-    reportSafeArea();
+    // Callers fill the card right after this: measure it once they have. The observer alone misses a new
+    // card that fills up to the very height of the one before it.
+    queueMicrotask(reportSafeArea);
   }
 
   window.addEventListener('langchange', render);
@@ -88,9 +95,11 @@ export function createHud(meta, handlers) {
       play.reset();
       show('play');
     },
-    openSheet(table) {
+    // ready() runs between showing the screen and filling it, before the first box takes the focus.
+    openSheet(table, ready) {
       menu.closeTimer();
       show('sheet');
+      ready();
       sheet.open(table);
     },
     openExplain(problem, timedOut) {

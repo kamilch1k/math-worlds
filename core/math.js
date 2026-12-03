@@ -8,6 +8,7 @@ import { EXPRESSION_TOPICS } from './topics/expressions.js';
 import { GEOMETRY_TOPICS } from './topics/geometry.js';
 import { NEGATIVE_TOPICS } from './topics/negatives.js';
 import { tableTopic } from './topics/tables.js';
+import { ASTRO_GROUP, ASTRO_TOPICS } from './topics/astro/index.js';
 
 export const GROUPS = [
   { id: 'count', sign: '+', name: { ru: 'Сложение и вычитание', en: 'Adding & taking away' } },
@@ -25,8 +26,17 @@ export const TOPICS = [
   ...GEOMETRY_TOPICS, ...NEGATIVE_TOPICS,
 ];
 
+// GROUPS and TOPICS are the maths every world lists; a page lists these only when its meta.groups names them.
+const ALL_GROUPS = [...GROUPS, ASTRO_GROUP];
+const ALL_TOPICS = [...TOPICS, ...ASTRO_TOPICS];
+
+/** The groups of a page's menu: the named ones in that order, or the maths groups. */
+export const menuGroups = (ids) => (ids ? ids.map((id) => ALL_GROUPS.find((group) => group.id === id)) : GROUPS);
+
+export const topicsIn = (groupId) => ALL_TOPICS.filter((topic) => topic.group === groupId);
+
 export function topicById(id) {
-  return TOPICS.find((topic) => topic.id === id) ?? tableTopic(id) ?? TOPICS[0];
+  return ALL_TOPICS.find((topic) => topic.id === id) ?? tableTopic(id) ?? TOPICS[0];
 }
 
 // Never gives the same example twice in a row ('?/?' pictures differ only in their answer).

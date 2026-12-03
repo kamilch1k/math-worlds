@@ -67,7 +67,7 @@ html, body { background: #03020a; }
 .astro-label.small { padding: 1px 7px; font-size: 12px; background: rgba(6, 12, 32, 0.5); border-color: transparent; }
 .astro-label.counter { color: var(--star); font-size: 18px; border-color: rgba(255, 215, 106, 0.55); }
 .astro-label.big { font-family: var(--display-font); font-size: 18px; }
-.astro-label.note { background: none; border: 0; color: #b8c8ee; font-size: 13px; font-weight: 700; text-shadow: 0 1px 4px #000; }
+.astro-label.note { background: rgba(6, 12, 32, 0.6); border: 0; color: #dbe6ff; font-size: 13px; font-weight: 700; }
 
 /* Explore mode: planet buttons, hint, fact card */
 .astro-explore { position: fixed; inset: 0; pointer-events: none; }
@@ -78,7 +78,7 @@ html, body { background: #03020a; }
   max-width: calc(var(--free-width) - 24px);
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
   padding: 4px 2px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -90,7 +90,7 @@ html, body { background: #03020a; }
   align-items: center;
   gap: 6px;
   min-height: 34px;
-  padding: 4px 11px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: var(--card);
   border: 1px solid var(--card-edge);
@@ -140,6 +140,9 @@ html, body { background: #03020a; }
 .astro-fact { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; }
 
 @media (max-width: 859px) {
+  /* The world's long name has to fit between the two top buttons. */
+  .brand { padding: 9px 10px; font-size: 13px; text-align: center; }
+  .back { padding: 9px 11px; }
   .astro-label { font-size: 12px; padding: 2px 7px; }
   .astro-label.small { font-size: 10px; padding: 0 4px; }
   .astro-label.counter, .astro-label.big { font-size: 14px; }
@@ -147,6 +150,8 @@ html, body { background: #03020a; }
   .astro-picker { top: 62px; flex-wrap: nowrap; }
   .astro-pick { min-height: 30px; font-size: 12px; }
   .astro-hint { top: 104px; font-size: 12px; }
+  /* While a fact card is open the topic list gives the planet more of the screen. */
+  body:has(.astro-explore:not([hidden]) .astro-card:not([hidden])) .side { max-height: 44%; }
   .astro-card {
     top: calc(var(--free-height) - 4px);
     left: 8px;

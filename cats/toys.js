@@ -20,7 +20,7 @@ const TINTS = {
 const arc = (f) => 4 * f * (1 - f);
 const smooth = (f) => f * f * (3 - 2 * f);
 
-function yarnGeometry() {
+export function yarnGeometry() {
   const kit = new Kit();
   const axes = [[1, 0.3, 0], [0, 1, 0.4], [0.5, -0.2, 1]].map((a) => new THREE.Vector3(...a).normalize());
   const groove = (p) => (axes.some((a, i) => Math.abs(Math.sin(p.dot(a) * 70 + i)) < 0.22) ? DIM : WHITE);
@@ -29,7 +29,7 @@ function yarnGeometry() {
   return kit.build();
 }
 
-function fishGeometry() {
+export function fishGeometry() {
   const kit = new Kit();
   kit.add(shaped(ball(1, 24, 16), { s: [0.07, 0.1, 0.19] }), { color: (p) => (Math.sin(p.z * 45) > 0.55 ? DIM : WHITE) });
   kit.add(shaped(new THREE.ConeGeometry(0.09, 0.14, 12), { s: [0.35, 1, 1], r: [-Math.PI / 2, 0, 0], p: [0, 0, -0.22] }), { color: WHITE });

@@ -5,7 +5,7 @@ import { PLANTS } from './plants.js';
 import { LAYOUT, FLOWS } from './layout.js';
 import { structure } from './blueprint.js';
 import { SPRIG } from './pet.js';
-import { extras } from './extras.js';
+import { extras, LAMB } from './extras.js';
 
 export default {
   name: { ru: 'Кубоостров', en: 'Cube Isle' },
@@ -25,5 +25,6 @@ export default {
   treasure: { at: [3, 3], block: 'ore', colors: ['#4fe6ff', '#ff6ad5', '#ffe14d', '#7cff7a', '#b48cff'] },
   pet: SPRIG,
   viz: { floor: 'grassTop' },
+  real: { friends: [LAMB] },
   extras,
 };

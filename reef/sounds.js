@@ -18,4 +18,7 @@ export const reefSounds = {
     { f: 700, to: 140, at: 1.35, d: 0.55, type: 'sawtooth', gain: 0.04 },
   ]),
   treasure: () => play([523, 659, 784, 1047, 1319, 1568].map((f, i) => ({ f, at: 0.3 + i * 0.1, d: 0.5, gain: 0.1 }))),
+  // One bubbly note per counted row, climbing.
+  count: (i) => play([{ f: 440 * 2 ** (i / 12), to: 660 * 2 ** (i / 12), d: 0.12, gain: 0.1 }]),
+  joy: () => play([784, 988, 1175, 1568].map((f, i) => ({ f, at: i * 0.06, d: 0.25, type: 'triangle', gain: 0.1 }))),
 };

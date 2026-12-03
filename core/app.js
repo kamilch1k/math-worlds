@@ -4,18 +4,21 @@ import { Round } from './round.js';
 import { topicById } from './math.js';
 import { sfx } from './sound.js';
 import { createViz } from './viz/viz.js';
+import { createPictures } from './pictures.js';
 import { createSheetCheer } from './sheet/reactions.js';
 
 /**
  * Starts a world page. createWorld(stage) returns the world's hooks (all optional):
- *   update(dt, time), onMenu(), onRoundStart({ topic }), onCorrect(result),
- *   onWrong(result), onRoundEnd(stats); and world.vizKit themes the 3D problem pictures.
+ *   update(dt, time), onMenu(), onRoundStart({ topic }), onProblem(problem), onExplainStep(step, index, problem),
+ *   onCorrect(result), onWrong(result), onRoundEnd(stats); world.vizKit themes the floating problem pictures and
+ *   world.real shows problems as objects in the world instead. meta.groups names the topic groups of the menu.
  * See README.md and core/CONTRACTS.md for what each result carries.
  */
 export async function boot(createWorld, meta) {
   const stage = createStage(meta.stage);
   const world = await createWorld(stage);
   const viz = createViz(stage, world.vizKit);
+  const pictures = createPictures(world, viz);
   const sheetCheer = createSheetCheer(world);
   let round = null;
   let explained = null;
@@ -29,41 +32,41 @@ export async function boot(createWorld, meta) {
     },
     onPause: setPaused,
     onFinish: finish,
-    // A step without its own picture keeps the latest one before it, so jumping to a step still shows it.
     onExplainStep(step, index) {
-      viz.morph(explained.steps.slice(0, index + 1).findLast((s) => s.viz)?.viz ?? explained.viz);
+      world.onExplainStep?.(step, index, explained);
+      pictures.step(explained, index);
     },
     onExplainClose: resume,
     onMenu() {
       round = null;
-      viz.clear();
+      pictures.clear();
       hud.showMenu();
       world.onMenu?.();
     },
     onSafeArea: stage.setSafeArea,
     onSheet: openSheet,
+    onSheetFact: pictures.fact,
     sheetCheer,
   });
   const panel = hud.play;
 
   function nextProblem() {
-    panel.setProblem(round.problem);
+    world.onProblem?.(round.problem);
+    panel.setProblem(round.problem, pictures.show(round.problem));
     panel.setStats(round);
-    viz.show(round.problem);
   }
 
   function start(topicId) {
     round = new Round(topicId);
     hud.startRound(topicId);
-    nextProblem();
     world.onRoundStart?.({ topic: topicById(topicId) });
+    nextProblem();
   }
 
   function openSheet(table) {
     round = null;
-    viz.clear();
-    hud.openSheet(table);
-    sheetCheer.enter();
+    pictures.clear();
+    hud.openSheet(table, sheetCheer.enter);
   }
 
   // Opens the step-by-step card for a problem the round has already moved past; the clocks wait.
@@ -85,8 +88,8 @@ export async function boot(createWorld, meta) {
     if (!round || round.over || round.paused === paused) return;
     round.paused = paused;
     panel.setPaused(paused);
-    if (paused) viz.clear();
-    else viz.show(round.problem);
+    if (paused) pictures.hide();
+    else pictures.restore(round.problem);
   }
 
   function advance(previous) {
@@ -103,8 +106,8 @@ export async function boot(createWorld, meta) {
       return;
     }
     panel.showWrong(result);
-    if (result.revealed) viz.reveal(result.problem);
-    else viz.wrong();
+    if (result.revealed) pictures.reveal(result.problem);
+    else pictures.wrong();
     advance(result.problem);
   }
 
@@ -121,7 +124,7 @@ export async function boot(createWorld, meta) {
     }
     sfx.correct(result.streak);
     panel.showCorrect(result);
-    viz.solved(result.problem);
+    pictures.solved(result.problem);
     world.onCorrect?.(result);
     advance(result.problem);
   }
@@ -129,13 +132,14 @@ export async function boot(createWorld, meta) {
   function finish() {
     const stats = round.finish();
     sfx.finish();
-    viz.clear();
+    pictures.clear();
     hud.showResult(stats);
     world.onRoundEnd?.(stats);
   }
 
   stage.onUpdate((dt, time, clockDt) => {
     world.update?.(dt, time);
+    pictures.update(dt);
     if (!round || round.over) return;
     const event = round.tick(clockDt);
     if (event?.type === 'end') finish();
@@ -145,5 +149,5 @@ export async function boot(createWorld, meta) {
 
   world.onMenu?.();
   // Handle for tools/shoot.mjs and the browser console.
-  window.mathWorld = { stage, world, hud, viz, start, answer, finish, openSheet, get round() { return round; } };
+  window.mathWorld = { stage, world, hud, viz, pictures, start, answer, finish, openSheet, get round() { return round; } };
 }

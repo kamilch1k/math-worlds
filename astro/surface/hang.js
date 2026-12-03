@@ -4,6 +4,16 @@ import { TOP_BAR_PX, focalPixels } from '../camera.js';
 
 // A wide screen's focal length per pixel of free picture height.
 const WIDE_FOCAL = 1.52;
+// About how far back the camera stands on a wide screen.
+const WIDE_DISTANCE = 12;
+
+/** On a phone the camera stands much farther back, so a scene's haze ([colour, near, far]) moves back with it. */
+export function backFog({ camera, scene }, base, target) {
+  if (!scene.fog || !base) return;
+  const back = Math.max(0, camera.position.distanceTo(target) - WIDE_DISTANCE);
+  scene.fog.near = base[1] + back;
+  scene.fog.far = base[2] + back;
+}
 
 /**
  * The camera pitch that keeps the horizon at the height it has on a wide screen: on a narrow phone

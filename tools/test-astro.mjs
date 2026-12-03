@@ -15,6 +15,7 @@ const SYSTEM_IDS = [
 ];
 const TOPIC_IDS = ['sizes', 'distances', 'gravity', 'years', 'light', 'temps', 'systems', 'mix'].map((id) => `astro-${id}`);
 const ACTIONS = ['jump', 'weigh', 'thermometer'];
+const ON_SCALES = ['astronaut', 'backpack', 'dog', 'stone'];
 // Latin text a Russian line may hold: the catalogue names of far planets, and °C.
 const CATALOGUE = /TRAPPIST-1|Kepler-\d+[a-z]|K2-18b|HD 189733b|55 Рака e|°C/g;
 // Number + noun as Russian counts them: [1, 2–4, 5+].
@@ -106,7 +107,9 @@ function checkScene(p) {
     orbits: () => keys === 'bodies,kind' && bodies(scene.bodies),
     light: () => keys === 'kind,to' && scene.to in BODIES,
     year: () => scene.body in BODIES && (keys === 'body,kind' || (keys === 'body,kind,laps' && scene.laps >= 1)),
-    surface: () => keys === 'action,body,kind' && scene.body in BODIES && ACTIONS.includes(scene.action),
+    surface: () => scene.body in BODIES && ACTIONS.includes(scene.action) && (scene.action === 'weigh'
+      ? keys === 'action,body,item,kind' && ON_SCALES.includes(scene.item)
+      : keys === 'action,body,kind'),
     system: () => keys === 'kind,system' && scene.system in SYSTEMS,
   };
   check(shapes[scene.kind]?.() === true, 'bad scene', scene);

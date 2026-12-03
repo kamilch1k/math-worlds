@@ -9,17 +9,19 @@ const MARS = BODIES.mars.jumpTimes;
 const JUMP = { min: 2, max: 12, unit: 5 };
 
 // Things on the scales, with the Earth weights they can have (multiples of the Moon's 6).
+// on: what the scene puts on the plate.
 const ITEMS = [
-  { weighs: { ru: 'Ты весишь', en: 'You weigh' }, kg: [18, 24, 30, 36, 42, 48] },
-  { weighs: { ru: 'Взрослый астронавт весит', en: 'A grown-up astronaut weighs' }, kg: [60, 66, 72, 78, 84, 90] },
-  { weighs: { ru: 'Рюкзак весит', en: 'A backpack weighs' }, kg: [6, 12, 18] },
-  { weighs: { ru: 'Собака весит', en: 'A dog weighs' }, kg: [12, 18, 24, 30, 36] },
-  { weighs: { ru: 'Камень весит', en: 'A rock weighs' }, kg: [42, 54, 96, 120, 150] },
-  { weighs: { ru: 'Лунный скафандр весит', en: 'A Moon spacesuit weighs' }, kg: [90] },
+  { on: 'astronaut', weighs: { ru: 'Ты весишь', en: 'You weigh' }, kg: [18, 24, 30, 36, 42, 48] },
+  { on: 'astronaut', weighs: { ru: 'Взрослый астронавт весит', en: 'A grown-up astronaut weighs' }, kg: [60, 66, 72, 78, 84, 90] },
+  { on: 'backpack', weighs: { ru: 'Рюкзак весит', en: 'A backpack weighs' }, kg: [6, 12, 18] },
+  { on: 'dog', weighs: { ru: 'Собака весит', en: 'A dog weighs' }, kg: [12, 18, 24, 30, 36] },
+  { on: 'stone', weighs: { ru: 'Камень весит', en: 'A rock weighs' }, kg: [42, 54, 96, 120, 150] },
+  { on: 'astronaut', weighs: { ru: 'Лунный скафандр весит', en: 'A Moon spacesuit weighs' }, kg: [90] },
 ];
 
 const jumpHeight = () => rand(JUMP.min, JUMP.max) * JUMP.unit;
 const surface = (body, action) => ({ kind: 'surface', body, action });
+const weighing = (item) => ({ ...surface('moon', 'weigh'), item });
 
 const moonRow = row({ ru: 'Луна: прыжок', en: 'Moon jumps' }, MOON, { ru: 'раз выше', en: 'times higher' });
 const marsRow = row({ ru: 'Марс: прыжок', en: 'Mars jumps' }, MARS, { ru: 'раза выше', en: 'times higher' });
@@ -126,7 +128,7 @@ function weighOnMoon() {
     calc: [kg, DIVIDE, MOON],
     say: { ru: `На Луне в ${MOON} раз меньше: делим.`, en: `The Moon shows ${MOON} times less: divide.` },
     wrap: () => ({ ru: 'Меньше стали не вещи, а притяжение.', en: 'Nothing got smaller: only the pull did.' }),
-    scene: surface('moon', 'weigh'),
+    scene: weighing(item.on),
   });
 }
 
@@ -142,7 +144,7 @@ function weighBack() {
     unit: UNITS.kg,
     calc: [kg, TIMES, MOON],
     say: { ru: `На Земле в ${MOON} раз больше: умножаем.`, en: `Earth shows ${MOON} times more: multiply.` },
-    scene: surface('moon', 'weigh'),
+    scene: weighing('stone'),
   });
 }
 

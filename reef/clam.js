@@ -12,7 +12,7 @@ const PEARL_IDLE = 0.6;
 const PEARL_FLASH = 4;
 
 // Fan-shaped ribbed half shell, hinge at the origin, opening towards +z.
-function shellGeometry(flip) {
+export function shellGeometry(flip) {
   const fanSteps = 18;
   const radialSteps = 6;
   const positions = [];

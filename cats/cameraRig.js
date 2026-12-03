@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import { frameBox } from './real/view.js';
 
 const FOLLOW = 2.2;
+const FOCUS_FOLLOW = 3.5;
 const SNAP_FRAMES = 2;
 
 // Each shot fills `out`: what to keep in view (width x height around target) and from where.
@@ -39,6 +41,8 @@ export class CameraRig {
     this.mode = 'menu';
     this.modeTime = 0;
     this.crowd = 0;
+    // { box, elevation } of a real object to look at instead of the café shot.
+    this.focused = null;
     this.pos = new THREE.Vector3();
     this.look = new THREE.Vector3();
     this.goalPos = new THREE.Vector3();
@@ -50,6 +54,10 @@ export class CameraRig {
   setMode(mode) {
     this.mode = mode;
     this.modeTime = 0;
+  }
+
+  focus(view) {
+    this.focused = view;
   }
 
   // 0..1: how full the café is; the play shot widens to show every kitten.
@@ -66,15 +74,21 @@ export class CameraRig {
     return Math.max(width / (2 * tanV * camera.aspect * fx), height / (2 * tanV * fy));
   }
 
-  update(dt) {
-    this.modeTime += dt;
+  aimAtShot() {
     const shot = this.shot;
     SHOTS[this.mode](shot, this.modeTime, this.crowd);
     const distance = this.fitDistance(shot.width, shot.height);
     this.goalLook.copy(shot.target);
     const flat = Math.cos(shot.elevation) * distance;
     this.goalPos.set(Math.sin(shot.yaw) * flat, Math.sin(shot.elevation) * distance, Math.cos(shot.yaw) * flat).add(this.goalLook);
-    const k = this.snap > 0 ? 1 : 1 - Math.exp(-FOLLOW * dt);
+  }
+
+  update(dt) {
+    this.modeTime += dt;
+    if (this.focused) frameBox(this.camera, this.focused, this.goalPos, this.goalLook);
+    else this.aimAtShot();
+    const follow = this.focused ? FOCUS_FOLLOW : FOLLOW;
+    const k = this.snap > 0 ? 1 : 1 - Math.exp(-follow * dt);
     this.snap -= 1;
     this.pos.lerp(this.goalPos, k);
     this.look.lerp(this.goalLook, k);

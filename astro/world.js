@@ -156,8 +156,8 @@ export async function createWorld(stage) {
       sounds.visit();
       surface.cheer();
     },
-    onWrong(result) {
-      if (result.revealed) facts.reveal();
+    // The scene keeps its secrets even after a second miss: the explanation's last step tells them.
+    onWrong() {
       fx.comet();
       sounds.comet();
     },

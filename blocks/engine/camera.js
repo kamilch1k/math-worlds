@@ -1,11 +1,16 @@
 import * as THREE from 'three';
 import { approach, approachAngle } from './shapes.js';
+import { fitShot } from './framing.js';
+
+// How fast the camera glides to a close shot.
+const CLOSE_RATE = 3.5;
 
 /**
  * Moves the camera on a sphere around a target: a slow island orbit in the menu,
  * a steady view of the build while playing, and an orbit of it at round end (biome.camera).
  * Azimuth 0 looks from +z (the structure's front); positive turns toward +x.
  * The distance fits the target radius into the part of the screen the HUD leaves free.
+ * closeUp(shot) overrides all of that to frame one object (framing.js) until release().
  */
 export function createDirector(camera, config) {
   const modes = {
@@ -21,6 +26,8 @@ export function createDirector(camera, config) {
   let mode = modes.menu;
   let goalAz = state.az;
   let kick = 0;
+  let shot = null;
+  const shotTarget = new THREE.Vector3();
 
   // Distance at which a sphere of this radius fills the free part of the screen.
   function fitDistance(radius) {
@@ -48,13 +55,21 @@ export function createDirector(camera, config) {
     nudge(amount) {
       kick = Math.max(kick, amount);
     },
+    closeUp(next) {
+      shot = next;
+    },
+    release() {
+      shot = null;
+    },
     update(dt, time) {
       if (mode.spin) goalAz += mode.spin * dt;
       else goalAz = config.play.az + Math.sin(time * 0.23) * 0.06;
-      state.az = approachAngle(state.az, goalAz, mode.rate, dt);
-      state.el = approach(state.el, mode.el + Math.sin(time * 0.31) * 0.02, mode.rate, dt);
-      state.dist = approach(state.dist, fitDistance(state.radius * mode.frame), mode.rate, dt);
-      target.lerp(goalTarget, 1 - Math.exp(-mode.rate * dt));
+      const rate = shot ? CLOSE_RATE : mode.rate;
+      const fitted = shot ? fitShot(camera, shot, shotTarget) : fitDistance(state.radius * mode.frame);
+      state.az = approachAngle(state.az, shot ? shot.az : goalAz, rate, dt);
+      state.el = approach(state.el, shot ? shot.el : mode.el + Math.sin(time * 0.31) * 0.02, rate, dt);
+      state.dist = approach(state.dist, fitted, rate, dt);
+      target.lerp(shot ? shotTarget : goalTarget, 1 - Math.exp(-rate * dt));
       kick = Math.max(0, kick - dt * 2);
       const dist = state.dist * (1 - kick * 0.04);
       offset.set(Math.sin(state.az) * Math.cos(state.el), Math.sin(state.el), Math.cos(state.az) * Math.cos(state.el));

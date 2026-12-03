@@ -21,12 +21,11 @@ const MAP_FILL = 0.22;
 const factLine = {
   distance: (id, facts) => facts.shows(BODIES[id].distanceM) && FORMAT.distance(BODIES[id].distanceM),
   size: (id, facts) => facts.shows(BODIES[id].diameterK) && FORMAT.size(BODIES[id].diameterK),
+  // The long years of the outer planets are told in Earth years, so they are written that way too.
   year(id, facts) {
     const { yearDays, yearEarthYears } = BODIES[id];
-    const parts = [local(TEXT.year)];
-    if (facts.shows(yearDays)) parts.push(FORMAT.days(yearDays));
-    else if (facts.shows(yearEarthYears)) parts.push(FORMAT.years(yearEarthYears));
-    return parts.length > 1 && parts.join(': ');
+    const [length, format] = yearEarthYears ? [yearEarthYears, FORMAT.years] : [yearDays, FORMAT.days];
+    return facts.shows(length) && `${local(TEXT.year)}: ${format(length)}`;
   },
 };
 
@@ -123,14 +122,20 @@ function light(tools, { to }, facts) {
   let elapsed = 0;
   let progress = 0;
   const scene = highlighted(tools, [to], facts);
+  // A running count would pass the answer on its way, so the counter is blank in flight and writes
+  // the whole trip on arrival, once the problem has told it or the child has the answer.
+  const reading = () => {
+    if (progress < 1) return '…';
+    return FORMAT.minutes(facts.shows(minutes) ? minutes : '?');
+  };
   scene.labels = [
     tag(tools, to, () => [bodyName(to)], { gap: 1.55 }),
     {
       kind: 'counter',
       over: true,
-      at: (out) => out.copy(at).setY(at.y + 0.45),
-      // The counter only counts when the whole trip is a number the problem gives.
-      text: () => [`⏱ ${facts.shows(minutes) ? FORMAT.minutes(Math.round(progress * minutes)) : FORMAT.minutes('?')}`],
+      // Rides above the pulse, and clears the planet as it gets there.
+      at: (out) => out.copy(at).setY(at.y + 0.45 + tools.bodies[to].root.scale.x * progress),
+      text: () => [`⏱ ${reading()}`],
     },
   ];
   return {

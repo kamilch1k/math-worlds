@@ -11,6 +11,7 @@ import { CameraRig } from './cameraRig.js';
 import { catSounds } from './sounds.js';
 import { pounce, hop, tilt, groom, yawn } from './catActions.js';
 import { catsVizKit } from './viz-kit.js';
+import { createReal } from './real/index.js';
 
 export const META = {
   title: { ru: 'Котокафе', en: 'Cat Café' },
@@ -64,6 +65,7 @@ export function createWorld(stage) {
   scene.add(main.group);
   const cast = new Cast(scene, layout, fx);
   const rig = new CameraRig(camera);
+  const real = createReal(scene, { fx, rig });
   const head = new THREE.Vector3();
 
   let mode = 'menu';
@@ -155,6 +157,7 @@ export function createWorld(stage) {
 
   return {
     vizKit: catsVizKit,
+    real,
 
     onMenu() {
       mode = 'menu';
@@ -222,6 +225,7 @@ export function createWorld(stage) {
       main.update(dt, time);
       cast.update(dt, time);
       toys.update(dt);
+      real.update(dt);
       fx.update(dt, camera);
       fx.bubble.update(dt, main.headPosition(head));
     },

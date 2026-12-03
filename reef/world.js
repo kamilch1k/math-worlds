@@ -16,6 +16,7 @@ import { createJellies } from './jellies.js';
 import { createDirector } from './director.js';
 import { reefSounds } from './sounds.js';
 import { reefVizKit } from './viz-kit.js';
+import { createReal } from './real/index.js';
 import { CLAM, heightAt } from './layout.js';
 
 export const REEF_META = {
@@ -44,6 +45,7 @@ export function createReef(stage) {
   const whale = createWhale(scene);
   const jellies = createJellies(scene, FOG_DENSITY);
   const director = createDirector(camera);
+  const real = createReal(scene, { director, particles, sounds: reefSounds, species: school.species });
 
   let now = 0;
   let lastSpecies = 0;
@@ -84,6 +86,7 @@ export function createReef(stage) {
 
   return {
     vizKit: reefVizKit,
+    real,
     update(dt, t) {
       now = t;
       time.value = t;
@@ -92,6 +95,7 @@ export function createReef(stage) {
       causticBoost.value = 1 + whaleNear * 0.9;
       director.setLift(whaleNear);
       director.update(dt, t);
+      real.update(dt);
       water.update(dt);
       particles.update();
       corals.update(dt);

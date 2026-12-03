@@ -2,6 +2,7 @@ import { el, button, replayClass } from './dom.js';
 import { t, local } from './i18n.js';
 import { renderTokens, tokenNode, tokenContent, tokenLine, fittingFont, sameLook } from './tokens.js';
 import { sfx, play } from './sound.js';
+import { createStory } from './story.js';
 
 const MOVE_MS = 650;
 const ARC_MS = 1150;
@@ -42,6 +43,9 @@ function translate(x, y) {
 export function createExplainer({ onStep, onClose }) {
   const root = el('section', 'card explain');
   const title = el('h2', 'explain-title');
+  const story = createStory();
+  // The unit of a word problem's answer, written after the last line.
+  const unit = el('span', 'answer-unit');
   const { box: line, row } = tokenLine('explain-line');
   const say = el('p', 'explain-say');
   const dots = el('div', 'explain-dots');
@@ -49,7 +53,7 @@ export function createExplainer({ onStep, onClose }) {
   const done = button('big-button', '', () => onClose());
   const buttons = el('div', 'explain-buttons');
   buttons.append(replay, done);
-  root.append(title, line, say, dots, buttons);
+  root.append(title, story.root, line, say, dots, buttons);
 
   let steps = [];
   let index = 0;
@@ -58,11 +62,19 @@ export function createExplainer({ onStep, onClose }) {
   let fontPx = 0;
   // The card was opened because the example's own time ran out.
   let late = false;
+  let answerUnit = null;
+
+  // Writes step i's line and returns its token nodes by id.
+  function draw(i) {
+    const drawn = renderTokens(row, steps[i].tokens);
+    if (answerUnit && i === steps.length - 1) row.append(unit);
+    return drawn;
+  }
 
   function fitFont() {
     let size = Infinity;
-    for (const step of steps) {
-      renderTokens(row, step.tokens);
+    for (let i = 0; i < steps.length; i += 1) {
+      draw(i);
       size = Math.min(size, fittingFont(line, row));
     }
     fontPx = size;
@@ -78,6 +90,7 @@ export function createExplainer({ onStep, onClose }) {
     replay.textContent = `↻ ${t('replay')}`;
     done.textContent = t('gotIt');
     say.textContent = steps[index] ? local(steps[index].say) : '';
+    unit.textContent = answerUnit ? local(answerUnit) : '';
   }
 
   function markFocus(step) {
@@ -155,12 +168,14 @@ export function createExplainer({ onStep, onClose }) {
     return delay + FADE_MS;
   }
 
-  // Renders `next` in place of `prev`, animating every token by id. Returns the animation length (ms).
-  function transition(prev, next) {
+  // Renders step i in place of step `from`, animating every token by id. Returns the animation length (ms).
+  function transition(from, i) {
+    const prev = steps[from];
+    const next = steps[i];
     const origin = line.getBoundingClientRect();
     const before = new Map([...nodes].map(([id, node]) => [id, rectIn(node, origin)]));
     const prevById = new Map(prev.tokens.map((token) => [token.id, token]));
-    nodes = renderTokens(row, next.tokens);
+    nodes = draw(i);
     const after = new Map([...nodes].map(([id, node]) => [id, rectIn(node, origin)]));
     const into = next.into ?? {};
     const targets = new Set(Object.values(into));
@@ -187,8 +202,8 @@ export function createExplainer({ onStep, onClose }) {
 
   function show(i, animate) {
     const step = steps[i];
-    const length = animate ? transition(steps[index], step) : 0;
-    if (!animate) nodes = renderTokens(row, step.tokens);
+    const length = animate ? transition(index, i) : 0;
+    if (!animate) nodes = draw(i);
     index = i;
     markFocus(step);
     renderText();
@@ -220,6 +235,12 @@ export function createExplainer({ onStep, onClose }) {
       late = timedOut;
       steps = problem.steps;
       index = 0;
+      answerUnit = problem.unit;
+      unit.textContent = answerUnit ? local(answerUnit) : '';
+      // A word problem keeps its words on the card: the numbers in the lines come from them.
+      const wordy = Boolean(problem.story || problem.data);
+      story.set(wordy ? { story: problem.story, data: problem.data, ask: problem.prompt } : {});
+      root.classList.toggle('wordy', wordy);
       fitFont();
       start();
     },

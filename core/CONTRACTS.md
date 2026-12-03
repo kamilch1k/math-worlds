@@ -304,3 +304,88 @@ Topics `frac-simplify`, `frac-simplify-big` and `frac-gcd` are in `core/topics/s
   sheet calls `onRoundEnd` (`solved` = its boxes, `time`, `best` and `newBest` in seconds,
   `timing.mode === 'tasks'`). The next right box after that starts a new `onRoundStart`. Leaving calls `onMenu`.
 - **Safe area.** The camera never shifts sideways by more than half the screen, even under the whole table.
+
+## Extensions (core v8: real objects, word problems, page groups)
+
+### Real objects: `world.real` (core/pictures.js)
+
+Optional. The thing being counted is an object standing in the world (a wall, a field, a raft), with the hints
+shown on it.
+
+```js
+world.real = { make(problem) }   // -> null, or a handle; builds nothing visible yet
+```
+
+`make` is only asked about problems that stay one countable object from the question to the last explanation step
+(`canBeReal(problem)`). It returns null to leave a problem to the floating tray. With a handle there is **no tray
+picture** for that problem. A world without `real` behaves as before.
+
+`problem.viz` is the object to build; every later spec is that same object at another moment.
+
+| `viz` | Asked for | `viz` fields | Later specs in `step()` |
+| --- | --- | --- | --- |
+| `array` | `times`, product tables, learning, those in `mix` | `rows`, `cols` (1–10 each): `rows` rows of `cols` | same `cols`, `rows` ≤ the first: the first `rows` rows count, the rest stand apart ("and one more group") |
+| `share` | `divide`, missing-factor and dividing tables, `frac-of` with 1 on top | `n` (1–100) things, `groups` (1–10) places | same `n` and `groups`; with `pick`: the things are dealt out and place `pick` is lit |
+| `shape`, `show: 'area'` | `area`, `area-shape`, `side` (the area form) | `rects` (one, or two making an L; `w` and `h` up to 9), `fill: 0`, `ask?` | same `rects`; `fill` cells are marked, row by row from the bottom, rect after rect |
+
+Everything else (adding, perimeter, balances, expressions…) never reaches `make`.
+
+```js
+{
+  story: { ru, en },        // one short line on the play card, above the example
+  show(),                   // the object appears; may be called again after clear()
+  step(spec, step, index),  // explanation step: its picture (or the latest before it); any index, in any order
+  wrong(),                  // a small wiggle
+  solved(),                 // right answer: payoff; returns the seconds it needs
+  reveal(),                 // answer shown after misses, no explanation: returns the seconds it needs
+  clear(),                  // gone
+}
+```
+
+- **Order.** `show()` comes first; the others are only called on a shown object. A problem answered before its
+  object's turn is dropped without any call.
+- **Hand-over.** After `solved()` / `reveal()` core waits the returned seconds (nothing returned: one frame), calls
+  `clear()` and then `show()`s the next object. A `wrong()` or explanation for the next one cuts the wait short.
+- **Pause** is `clear()`, then `show()` again with the same story. **Quit and round end** (time up, Finish) are
+  `clear()`. **Explanation** (help button, second miss, example timed out) is `step()` calls, then `clear()` when
+  the card closes.
+- **No answer** in `story` or written on the object before `solved()`, `reveal()` or the last step. For `share` the
+  story names `n` and `groups`, never how many land in one; with `ask` that side gets no number.
+- **Fill-in sheet.** The focused box's fact is asked for with `topic: 'sheet'` (an `array`) and only `show()`n and
+  `clear()`ed: no story, no answer. The world's `onRoundStart` / `onCorrect` / `onWrong` still fire while it stands,
+  so those must leave it alone.
+- **Framing.** The camera centre is already the centre of the free screen area (`stage.view.freeWidth` /
+  `freeHeight`, of which the top bar covers about 70 px). On a phone the free part is the top of the screen and can
+  be under 200 px tall below the bar, so size the object to it.
+
+### World hooks
+
+| Hook | When |
+| --- | --- |
+| `onProblem(problem)` | every new problem of a round, before `real.make`; not on unpause, not on the sheet |
+| `onExplainStep(step, index, problem)` | each explanation step, before the picture or handle gets it |
+
+`onRoundStart` now comes before the round's first `onProblem` and picture.
+
+### Word problems
+
+Optional problem fields (the astronomy topics use them):
+
+| field | shape | shown |
+| --- | --- | --- |
+| `prompt` | `{ ru, en }` | the question |
+| `story` | `{ ru, en } \| null`, up to two sentences | above the question, on the play card and the explanation |
+| `data` | `[{ label: { ru, en }, value: '55', unit: { ru, en } }] \| null` | fact rows under the story |
+| `unit` | `{ ru, en } \| null` | in the answer box, and after the explanation's last line |
+
+- `tokens` of just the `?` box hide the problem line; the steps then start on `calculation = ?`.
+- A problem with `story` or `data` gets the compact card: the help button is only its bulb, and the card may take
+  more of a phone screen.
+- A real object's `story` takes the same place above the example; keep it to one short line, as a phone card has
+  room for two lines of text there.
+
+### Topic groups per page
+
+`boot(createWorld, { …, groups: ['astro', 'muldiv'] })` lists those groups in that order; without `groups` the menu
+has the seven maths ones. `astro` (core/topics/astro/) is only listed when named. `topicById`, records and rounds
+know every topic. A menu with one group has no tab row.

@@ -1,8 +1,9 @@
 import { el, button, replayClass } from './dom.js';
 import { t, local } from './i18n.js';
 import { sfx } from './sound.js';
-import { renderTokens, tokenLine, fitLine } from './tokens.js';
+import { renderTokens, tokenLine, fitLine, isOnlyUnknown } from './tokens.js';
 import { createPlayClock } from './play-clock.js';
+import { createStory } from './story.js';
 
 // Longest number the kid can type; a fraction allows this many digits on each side of '/'.
 const MAX_DIGITS = 4;
@@ -28,6 +29,7 @@ const samePad = (a, b) => a.fraction === b.fraction && a.signed === b.signed;
  * The card shown during a round: clocks, prompt, problem tokens, answer box and number pad.
  * onAnswer(value) gets the typed string ('7', '3/4', '-5'); onHelp() opens the explanation;
  * onPause(paused), onFinish() and onQuit() come from the clocks (core/play-clock.js).
+ * A problem may add a story line, fact rows and a unit for its answer (see CONTRACTS.md).
  */
 export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit }) {
   const root = el('section', 'card play');
@@ -38,6 +40,7 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
   const streak = el('div', 'stat streak');
   stats.append(score, streak);
 
+  const story = createStory();
   const promptRow = el('div', 'prompt-row');
   const prompt = el('div', 'prompt');
   const help = button('help-button', '', onHelp);
@@ -45,15 +48,19 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
 
   const { box: problemBox, row: problemRow } = tokenLine('problem');
   const { box: answerBox, row: answerRow } = tokenLine('answer');
+  const unit = el('span', 'answer-unit');
+  answerBox.append(unit);
   const pop = el('div', 'points-pop');
   const answerWrap = el('div', 'answer-wrap');
   answerWrap.append(answerBox, pop);
   const feedback = el('div', 'feedback');
   const pad = el('div', 'pad');
 
-  root.append(clock.row, stats, promptRow, problemBox, answerWrap, feedback, pad, clock.cover);
+  root.append(clock.row, stats, story.root, promptRow, problemBox, answerWrap, feedback, pad, clock.cover);
 
   let problem = null;
+  // A word problem: a story or fact rows to read.
+  let wordy = false;
   let kind = null;
   let value = '';
 
@@ -115,7 +122,10 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
 
   function renderText() {
     prompt.textContent = problem?.prompt ? local(problem.prompt) : '';
-    help.textContent = `💡 ${t('how')}`;
+    // Beside a word problem's long question the button keeps only its bulb.
+    help.textContent = wordy ? '💡' : `💡 ${t('how')}`;
+    help.setAttribute('aria-label', t('how'));
+    unit.textContent = problem?.unit ? local(problem.unit) : '';
   }
   window.addEventListener('langchange', renderText);
 
@@ -140,12 +150,21 @@ export function createPlayPanel({ onAnswer, onHelp, onPause, onFinish, onQuit })
   return {
     root,
     setPaused,
-    setProblem(next) {
+    // line: the story of the problem's real object in the world, if it has one.
+    setProblem(next, line) {
       if (!kind || !samePad(kind, padKind(next))) buildPad(padKind(next));
       problem = next;
       renderTokens(problemRow, next.tokens);
       problemBox.setAttribute('aria-label', next.text);
+      // A word problem asks in words: a lone '?' line would only take room from them.
+      problemBox.hidden = isOnlyUnknown(next.tokens);
       fitLine(problemBox, problemRow);
+      story.set({ story: line ?? next.story, data: next.data });
+      wordy = Boolean(next.story || next.data);
+      root.classList.toggle('wordy', wordy);
+      root.classList.toggle('storied', wordy || Boolean(line));
+      unit.hidden = !next.unit;
+      answerBox.classList.toggle('with-unit', Boolean(next.unit));
       help.hidden = !next.steps;
       promptRow.classList.toggle('empty', !next.prompt && !next.steps);
       renderText();

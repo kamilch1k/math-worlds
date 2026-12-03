@@ -99,5 +99,16 @@ export function createPlants(terrain, config, reserved) {
   });
   geometry.setAttribute('aTile', new THREE.InstancedBufferAttribute(tiles, 1));
   mesh.receiveShadow = true;
+
+  // Hides the plants inside a rect of the ground (something is built there); null brings them all back.
+  const full = mesh.instanceMatrix.array.slice();
+  mesh.userData.cut = (rect) => {
+    const matrices = mesh.instanceMatrix.array;
+    matrices.set(full);
+    spots.forEach((spot, i) => {
+      if (rect && spot.x > rect.x0 && spot.x < rect.x1 && spot.z > rect.z0 && spot.z < rect.z1) matrices.fill(0, i * 16, i * 16 + 16);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  };
   return mesh;
 }

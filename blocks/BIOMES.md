@@ -18,6 +18,8 @@ folder.** Never edit `engine/`, `isles/registry.js`, another isle or `core/`.
 - A column with `top: 1` has its ground surface at height 2.
 - Desktop: the HUD card covers the right third, the switcher sits bottom left, and the problem picture
   floats over the upper left. Phone: the card covers the lower half, the switcher sits under the top bar.
+- Multiplication, division and area problems are not in that picture: they stand on the island, on a
+  terrace in front of the build (see `real` below).
 
 ## index.js
 
@@ -151,6 +153,39 @@ c: 0xrrggbb, r?, g? (glows) }`, facing `+z`. For something else, `pet` may be a 
 
 `viz` themes the problem pictures: tile names `floor, positive, warm, card, frame, cap`, `floorGlow`, and
 `roles: { beam, pan, stand, plate }` colours.
+
+### real (maths objects)
+
+Multiplication, division and area problems are built on your island at their exact size (`engine/real/`):
+walls, windows, crates, wheat fields, gardens, flower beds, floors, paths, rafts, shared rows and area
+plots. **You get all of them without writing anything.** Add `real: {…}` only to swap materials.
+
+Land objects stand on a terrace in front of the build, rafts on the liquid past the front shore. The camera
+glides in, so keep the ground from `z = 8` forward free of anything tall. The terrace starts at `z = 7.6`
+and steps forward past blocks higher than your ground. `layout.real: { x, z }` moves it: `x` is the middle
+of the objects (default `focus.x`), `z` the terrace's back edge. On a floating island (`liquid.type:
+'none'`) the terrace rim reaches down to height 0 and rafts hover just under ground level.
+
+Tile fields take a tile name from your `textures` or `COMMON_TILES`, or `{ side, top, bottom }`. A counted
+thing is one square, so pick tiles that fill a face as **one** unit: no brick courses, no window crosses,
+no wide cracks (they read as more blocks or hide the gaps).
+
+| Field | Default | What it paints |
+|---|---|---|
+| `ground`, `under` | the block under `layout.hero`, and two below it | the terrace |
+| `edge` | `'cobble'` | strip under walls, windows and crates |
+| `soil`, `sand` | `'dirt'`, `'sand'` | field, bed and plot squares; `sand` is the second part of an L-shaped plot. Both must differ from `ground` |
+| `wall`, `floor`, `plank` | `['bigBrick']`, `['bigStone']`, `['bigPlank']` | lists, taken row by row |
+| `pontoon` | `'logSide'` | floats under rafts |
+| `frame` | `'planks'` | window frames, mast, signposts, the stock when sharing |
+| `pane`, `crate` | `'ice'`, `'crate'` | window glass, crates |
+| `rowShade` | `[1.2, 0.66]` | brightness of every other row |
+| `mortar`, `pallet` | colours | joints of walls and rafts, boards under crates |
+| `wheat` | `[stalk, ear, other ear]` | field crop colours |
+| `cropGlow` | `0` | glow of ears and flower heads |
+| `sprout`, `flowers`, `heart` | colour, 4 colours, colour | plants |
+| `sack`, `seed`, `mark`, `sail` | colours | seed sacks, counted area squares, raft sail |
+| `friends` | a duckling | raft passengers besides your cube pet: a list of `boxModel` part lists, feet at `y 0`, facing `+z`, under one block wide. A function `pet` cannot ride |
 
 ### streak and extras
 

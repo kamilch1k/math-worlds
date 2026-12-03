@@ -6,10 +6,10 @@ import { isRight } from './model.js';
 const MARGIN = 8;
 
 /**
- * onType(index, text) returns { right }; onEnter(index) is the Enter key in a box.
+ * onType(index, text) returns { right }; onEnter(index) is the Enter key in a box; onFocus(index) a box in use.
  * render(run, peeking) draws the run as it stands; focus(index) moves to a box, show(index) scrolls to a row.
  */
-export function createGrid({ onType, onEnter }) {
+export function createGrid({ onType, onEnter, onFocus }) {
   const root = el('div', 'sheet-grid');
   // Boxes and rows by cell index.
   let inputs = [];
@@ -59,7 +59,10 @@ export function createGrid({ onType, onEnter }) {
       event.preventDefault();
       onEnter(cell.index);
     });
-    input.addEventListener('focus', () => reveal(input.parentElement));
+    input.addEventListener('focus', () => {
+      reveal(input.parentElement);
+      onFocus(cell.index);
+    });
     inputs[cell.index] = input;
     return input;
   }

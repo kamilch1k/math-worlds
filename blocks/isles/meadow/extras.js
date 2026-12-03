@@ -5,7 +5,7 @@ const WOOL = 0xfbf7ee;
 const FACE = 0x6b5446;
 const LEGS = [[-0.18, -0.2], [0.18, -0.2], [-0.18, 0.2], [0.18, 0.2]];
 
-const LAMB = [
+export const LAMB = [
   { s: [0.62, 0.46, 0.76], p: [0, 0.52, 0], c: WOOL },
   { s: [0.5, 0.14, 0.62], p: [0, 0.8, 0], c: WOOL },
   { s: [0.36, 0.34, 0.3], p: [0, 0.72, 0.46], c: FACE },
@@ -40,7 +40,8 @@ export function extras(game) {
     createLeapers(scene, particles, {
       count: 2,
       y: biome.liquid.y,
-      ring: { x: 0, z: 0, radius: [18, 21], arc: [-0.7, 1.5] },
+      // Off to the left: the sea in front is where rafts float.
+      ring: { x: 0, z: 0, radius: [18, 21], arc: [-1.7, -0.75] },
       parts: FISH,
       every: [2, 7],
       splash: ['#ffffff', '#c8f2ff'],

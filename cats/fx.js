@@ -29,20 +29,25 @@ export function createFx(scene, layout) {
     return cat.headPosition(at);
   }
 
+  // Hearts rising from a point; scale is the size of whoever sends them.
+  function heartsAt(from, count = 4, power = 1, scale = 1) {
+    for (let i = 0; i < count; i++) {
+      heartPool.spawn({
+        at: point.set(rand(0.5), 0.25 * scale, rand(0.3)).add(from),
+        vel: [rand(1.2) * power, 0.9 + Math.random() * 0.9 * power, rand(0.6)],
+        life: 1.3 + Math.random() * 0.6,
+        size: (0.2 + Math.random() * 0.14) * (0.7 + 0.3 * scale) * Math.min(1.6, power),
+        color: HEART_COLORS[i % HEART_COLORS.length],
+        wobble: 0.6,
+      });
+    }
+  }
+
   return {
     bubble,
+    heartsAt,
     hearts(cat, count = 4, power = 1) {
-      headOf(cat);
-      for (let i = 0; i < count; i++) {
-        heartPool.spawn({
-          at: point.set(rand(0.5), 0.25 * cat.scale, rand(0.3)).add(at),
-          vel: [rand(1.2) * power, 0.9 + Math.random() * 0.9 * power, rand(0.6)],
-          life: 1.3 + Math.random() * 0.6,
-          size: (0.2 + Math.random() * 0.14) * (0.7 + 0.3 * cat.scale) * Math.min(1.6, power),
-          color: HEART_COLORS[i % HEART_COLORS.length],
-          wobble: 0.6,
-        });
-      }
+      heartsAt(headOf(cat), count, power, cat.scale);
     },
     sparkles(pos, count = 10, speed = 1.6) {
       for (let i = 0; i < count; i++) {

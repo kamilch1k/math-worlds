@@ -21,6 +21,9 @@ export function createGems({ scene, glow, atlas, block, treasure, home, ring, tu
   const ore = new THREE.Mesh(atlas.blockGeometry(...faceTiles(block)), oreMaterial);
   ore.position.copy(home);
   ore.castShadow = true;
+  // Its own parent, so hiding it for a while leaves the burst and regrow state alone.
+  const stand = new THREE.Group();
+  stand.add(ore);
   const colors = treasure.colors.map((hex) => new THREE.Color(hex));
 
   const gemMaterial = glowByInstanceColor(new THREE.MeshStandardMaterial({ roughness: 0.2, flatShading: true }), 'gem-glow', 0.9);
@@ -29,7 +32,7 @@ export function createGems({ scene, glow, atlas, block, treasure, home, ring, tu
   mesh.frustumCulled = false;
   mesh.setColorAt(0, colors[0]);
   mesh.count = 0;
-  scene.add(ore, mesh);
+  scene.add(stand, mesh);
 
   const gems = Array.from({ length: MAX_GEMS }, () => ({ pos: new THREE.Vector3(), vel: new THREE.Vector3(), age: 0 }));
   const slot = new THREE.Vector3();
@@ -92,6 +95,9 @@ export function createGems({ scene, glow, atlas, block, treasure, home, ring, tu
   }
 
   return {
+    tuck(hidden) {
+      stand.visible = !hidden;
+    },
     burst() {
       tunes.gems();
       if (state.mode === 'idle') {

@@ -5,7 +5,7 @@ import { bodyName, parseValue } from '../text.js';
 import { buildPlace } from './places.js';
 import { createAstronaut } from './astronaut.js';
 import { createActions } from './actions.js';
-import { createHanger, createHangs, levelPitch } from './hang.js';
+import { createHanger, createHangs, levelPitch, backFog } from './hang.js';
 
 const HAS_DAY_AND_NIGHT = ['mercury', 'moon'];
 // Over the giants the camera keeps looking down enough to see the storms on the cloud deck.
@@ -29,6 +29,7 @@ export function createSurface(stage, maps) {
   const actions = createActions(group, astronaut);
   const hangs = createHangs(createHanger(stage));
   let place = null;
+  let shot = null;
 
   function show(spec, facts) {
     place = places.get(placeKey(spec, facts));
@@ -37,7 +38,7 @@ export function createSurface(stage, maps) {
     // The name of the world stood on lies on the ground.
     const name = { kind: 'name', at: (out) => out.set(act.shot.x, 0, 1.3), text: () => [bodyName(spec.body)] };
     const { x, y, halfH } = act.shot;
-    const shot = { target: new THREE.Vector3(x, y, 0), halfW: 2.5, halfH, yaw: 0 };
+    shot = { target: new THREE.Vector3(x, y, 0), halfW: 2.5, halfH, yaw: 0 };
     const camera = () => Object.assign(shot, {
       pitch: place.floating ? Math.max(DECK_PITCH.least, levelPitch(stage, DECK_PITCH.wide)) : levelPitch(stage, GROUND_PITCH),
     });
@@ -53,9 +54,10 @@ export function createSurface(stage, maps) {
       astronaut.update(dt, time);
       actions.update(dt, time);
     },
-    // After the camera has moved: sky things find their places.
+    // After the camera has moved: sky things find their places and the haze its distance.
     frame() {
       hangs.frame();
+      backFog(stage, place.fog, shot.target);
     },
     cheer() {
       astronaut.cheer();

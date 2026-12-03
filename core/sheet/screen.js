@@ -44,10 +44,11 @@ function action(className, text, onClick) {
 }
 
 /**
- * onClose(): back to the topics; onPractice(topicId): a timed round of this table.
+ * onClose(): back to the topics; onPractice(topicId): a timed round of this table;
+ * onFact(problem | null): the fact being typed, for the world to show.
  * cheer is how the world answers (core/sheet/reactions.js). open(table | null) shows a sheet; close() stops it.
  */
-export function createSheetScreen({ onClose, onPractice, cheer }) {
+export function createSheetScreen({ onClose, onPractice, onFact, cheer }) {
   const root = el('section', 'card sheet');
   const head = el('div', 'sheet-head');
   const back = button('sheet-back', '←', onClose);
@@ -66,7 +67,7 @@ export function createSheetScreen({ onClose, onPractice, cheer }) {
   const fromOne = option((on) => change({ fromOne: on }));
   options.append(shuffle.label, upToTen.label, fromOne.label);
 
-  const grid = createGrid({ onType: type, onEnter: enter });
+  const grid = createGrid({ onType: type, onEnter: enter, onFocus: (index) => onFact(problemOf(run.cells[index])) });
   const foot = el('div', 'sheet-foot');
   const tally = el('div', 'sheet-score');
   const badge = el('div', 'badge');
@@ -103,6 +104,7 @@ export function createSheetScreen({ onClose, onPractice, cheer }) {
     peeking = false;
     outcome = null;
     cheer.newSheet();
+    onFact(null);
     startClock();
     render();
     grid.toStart();
@@ -140,6 +142,7 @@ export function createSheetScreen({ onClose, onPractice, cheer }) {
     stopClock();
     outcome = completeRun(run, settings, elapsed());
     document.activeElement?.blur();
+    onFact(null);
     cheer.done(run.total, outcome);
     render();
   }
@@ -154,6 +157,7 @@ export function createSheetScreen({ onClose, onPractice, cheer }) {
     peeking = false;
     stopClock();
     document.activeElement?.blur();
+    onFact(null);
     const mistake = run.cells.find((cell) => cell.hidden && !isRight(cell));
     cheer.wrong(problemOf(mistake));
     render();

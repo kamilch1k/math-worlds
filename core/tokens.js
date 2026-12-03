@@ -59,6 +59,9 @@ export function tokenContent(token) {
   return node;
 }
 
+/** A line that is just the '?' box, as word problems have: their question is in words. */
+export const isOnlyUnknown = (tokens) => tokens.length === 1 && tokens[0].role === 'q';
+
 // Two tokens look the same when their content is the same; the explanation cross-fades the rest.
 export function sameLook(a, b) {
   return a.text === b.text && String(a.frac) === String(b.frac) && a.by === b.by && a.role === b.role;

@@ -1,5 +1,6 @@
 /* Shared HUD. Each world sets the variables below in its own style block. */
 @import url('timer.css');
+@import url('story.css');
 @import url('sheet/sheet.css');
 
 :root {
