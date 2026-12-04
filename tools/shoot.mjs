@@ -2,6 +2,7 @@
 // node tools/shoot.mjs <url> [--size 1280x800] [--wait ms] [--js "code"] [--click "selector|text"]
 //                            [--type text] [--key Enter] [--shot out.png] ...
 // Steps run in order. Console errors and page exceptions are printed at the end.
+// SHOOT_ANGLE=d3d11 renders on the GPU; a run is abandoned after SHOOT_LIMIT_MS (4 minutes).
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
@@ -18,6 +19,7 @@ const KEY_CODES = { Enter: 13, Backspace: 8 };
 const CLOSE_MS = 5000;
 const REMOVE_TRIES = 40;
 const REMOVE_PAUSE_MS = 250;
+const LIMIT_MS = Number(process.env.SHOOT_LIMIT_MS ?? 240000);
 
 const [url, ...rest] = process.argv.slice(2);
 if (!url) {
@@ -33,13 +35,18 @@ const browser = spawn(BROWSERS.find(existsSync), [
   '--remote-debugging-port=0',
   `--user-data-dir=${profile}`,
   `--window-size=${width},${height}`,
-  '--use-angle=swiftshader',
+  `--use-angle=${process.env.SHOOT_ANGLE ?? 'swiftshader'}`,
   '--enable-unsafe-swiftshader',
   '--mute-audio',
   '--autoplay-policy=no-user-gesture-required',
   'about:blank',
 ]);
 const closed = once(browser, 'exit');
+// A hung page would otherwise keep the browser and its profile until something kills this script.
+setTimeout(() => {
+  console.log(`gave up after ${LIMIT_MS / 1000} s`);
+  process.exit(2);
+}, LIMIT_MS).unref();
 
 // Runs however the script ends, a failed step included: each profile left behind is about 25 MB.
 process.on('exit', () => {
