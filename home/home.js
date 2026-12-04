@@ -10,7 +10,7 @@ const WORLDS = [
   {
     id: 'blocks',
     title: { ru: 'Кубоостров', en: 'Cube Isle' },
-    text: { ru: 'Каждый верный ответ — новый блок твоего дома', en: 'Every right answer places a block of your house' },
+    text: { ru: 'Восемь островов: строй из блоков на лаве, снегу, в джунглях', en: 'Eight islands: build with blocks on lava, snow, in the jungle' },
   },
   {
     id: 'cats',

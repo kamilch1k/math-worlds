@@ -38,9 +38,12 @@ function terrace(layout, palette, add, depthDown) {
     for (let k = 0; k < nz; k++) {
       const x = x0 + (i + 0.5) * w;
       const z = z0 + (k + 0.5) * d;
-      add.box(x, -1, z, w, 1, d, palette.ground, { tint: shade((i + k) % 2 ? 0.94 : 1) });
-      if (i > 0 && k > 0 && i < nx - 1 && k < nz - 1) continue;
-      for (let y = 2; y <= layers; y++) add.box(x, -y, z, w, 1, d, palette.under, { tint: shade(0.9) });
+      const rim = i === 0 || k === 0 || i === nx - 1 || k === nz - 1;
+      const top = { born: layout.born, tint: shade((i + k) % 2 ? 0.94 : 1) };
+      // Inside the rim only the top face ever shows.
+      add.box(x, rim ? -1 : 0, z, w, 1, d, palette.ground, rim ? top : { ...top, shape: 'quad' });
+      if (!rim) continue;
+      for (let y = 2; y <= layers; y++) add.box(x, -y, z, w, 1, d, palette.under, { born: layout.born, tint: shade(0.9) });
     }
   }
 }

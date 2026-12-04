@@ -2,10 +2,11 @@
 import { flatGrid } from './grid.js';
 import { shade, tintOf } from './parts.js';
 
-const SOIL = { w: 0.96, h: 0.16, d: 1.0 };
+// A tilled square lying just over the terrace.
+const SOIL = { w: 0.96, h: 0.04, d: 1.0 };
 
 function soil({ pieces, group, x, z, born, tone }, palette) {
-  pieces.box(x, 0, z, SOIL.w, SOIL.h, SOIL.d, palette.soil, { group, born, tint: shade(tone), part: 'base' });
+  pieces.box(x, SOIL.h, z, SOIL.w, 1, SOIL.d, palette.soil, { group, born, tint: shade(tone), part: 'base', shape: 'quad' });
 }
 
 function stem(spot, palette, height) {
@@ -15,18 +16,11 @@ function stem(spot, palette, height) {
   for (const side of [-1, 1]) pieces.box(x + side * 0.16, SOIL.h + height * 0.45, z, 0.26, 0.08, 0.18, 'plain', { group, born, tint, part: 'unit' });
 }
 
-// One plump ear of wheat to a square, so the ears count like the squares.
+// One clump of wheat to a square, so the clumps count like the squares.
 function wheat(spot, palette) {
-  const { pieces, group, r, x, z, born } = spot;
+  const { pieces, group, x, z, born } = spot;
   soil(spot, palette);
-  const [stalk, ...heads] = palette.wheat;
-  const straw = { group, born, tint: tintOf(stalk), part: 'crop' };
-  const grain = { group, born, tint: tintOf(heads[r % heads.length]), glow: palette.cropGlow, part: 'crop' };
-  pieces.box(x, SOIL.h, z, 0.1, 0.3, 0.1, 'plain', straw);
-  for (const side of [-1, 1]) pieces.box(x + side * 0.15, SOIL.h + 0.1, z, 0.22, 0.07, 0.1, 'plain', straw);
-  pieces.box(x, SOIL.h + 0.28, z, 0.4, 0.4, 0.4, 'plain', grain);
-  for (const side of [-1, 1]) pieces.box(x + side * 0.24, SOIL.h + 0.36, z, 0.12, 0.2, 0.22, 'plain', grain);
-  pieces.box(x, SOIL.h + 0.68, z, 0.18, 0.2, 0.18, 'plain', grain);
+  pieces.box(x, SOIL.h, z, 1, 1, 1, 'plain', { shape: 'sheaf', group, born, glow: palette.cropGlow, part: 'crop' });
 }
 
 function sprout(spot, palette) {
@@ -53,7 +47,8 @@ function paving({ pieces, group, r, x, z, born, tone }, palette) {
 
 const flat = (id, cell, use, options = {}) => ({
   id,
-  build: (rig, rows, cols) => ({ ...flatGrid(rig, rows, cols, options, (spot) => cell(spot, rig.palette)), use }),
+  // extra: more flatGrid options (the fill-in sheet's fixed frame).
+  build: (rig, rows, cols, extra) => ({ ...flatGrid(rig, rows, cols, { ...options, ...extra }, (spot) => cell(spot, rig.palette)), use }),
 });
 
 export const FIELD = flat('field', wheat, 'harvest');

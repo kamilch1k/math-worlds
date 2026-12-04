@@ -6,26 +6,32 @@ const SIGN_OUT = 0.82;
 const SIGN_ROOM = 1.55;
 // How far rows still to be added stand from the rest; the camera box leaves this much room.
 const APART = 0.6;
+// A birth time long enough ago that the piece stands there at once.
+const SETTLED = -1;
 
-function shared(rig, rows, cols, { pitchX, pitchY }, cell) {
+// frame: the rows and columns there is room for, filled from the first row and column.
+// seen: the rows and columns already standing, which must not pop in again.
+function shared(rig, rows, cols, { pitchX, pitchY, frame, seen }, cell) {
   const pieces = createPieces(rig.atlas);
   const groups = Array.from({ length: rows }, createGroup);
-  const width = cols * pitchX;
-  const x = (c) => (c - (cols - 1) / 2) * pitchX;
-  const place = (build) => {
-    groups.forEach((group, r) => {
-      for (let c = 0; c < cols; c++) build({ pieces, group, r, c, x: x(c), born: 0.15 + (r + c * 0.4) * POP_STEP, tone: rig.palette.rowShade[r % 2] });
-    });
-  };
-  place(cell);
-  return { pieces, groups, width, depth: rows * pitchY };
+  const width = frame.cols * pitchX;
+  const x = (c) => (c - (frame.cols - 1) / 2) * pitchX;
+  groups.forEach((group, r) => {
+    for (let c = 0; c < cols; c++) {
+      const stands = seen && r < seen.rows && c < seen.cols;
+      cell({ pieces, group, r, c, x: x(c), born: stands ? SETTLED : 0.15 + (r + c * 0.4) * POP_STEP, tone: rig.palette.rowShade[r % 2] });
+    }
+  });
+  // The terrace under a thing that was already there stands at once too (site.js).
+  return { pieces, groups, width, depth: frame.rows * pitchY, born: seen ? SETTLED : 0 };
 }
 
 /** Rows lie on the ground, the first one nearest the camera. cell({ pieces, group, r, c, x, z, born, tone }). */
-export function flatGrid(rig, rows, cols, { pitchX = 1.1, pitchZ = 1.32 }, cell) {
-  const z = (r) => ((rows - 1) / 2 - r) * pitchZ;
-  const { pieces, groups, width, depth } = shared(rig, rows, cols, { pitchX, pitchY: pitchZ }, (spot) => cell({ ...spot, z: z(spot.r) }));
+export function flatGrid(rig, rows, cols, { pitchX = 1.1, pitchZ = 1.32, frame = { rows, cols }, seen }, cell) {
+  const z = (r) => ((frame.rows - 1) / 2 - r) * pitchZ;
+  const { pieces, groups, width, depth, born } = shared(rig, rows, cols, { pitchX, pitchY: pitchZ, frame, seen }, (spot) => cell({ ...spot, z: z(spot.r) }));
   return {
+    born,
     add: pieces,
     pieces: pieces.list,
     groups,
@@ -46,7 +52,7 @@ export function flatGrid(rig, rows, cols, { pitchX = 1.1, pitchZ = 1.32 }, cell)
 /** Rows stand on each other, the first one at the bottom. cell({ pieces, group, r, c, x, y, born, tone }). */
 export function uprightGrid(rig, rows, cols, { pitchX = 1.08, pitchY = 1.1 }, cell) {
   const y = (r) => r * pitchY;
-  const { pieces, groups, width, depth: height } = shared(rig, rows, cols, { pitchX, pitchY }, (spot) => cell({ ...spot, y: y(spot.r) }));
+  const { pieces, groups, width, depth: height } = shared(rig, rows, cols, { pitchX, pitchY, frame: { rows, cols } }, (spot) => cell({ ...spot, y: y(spot.r) }));
   return {
     add: pieces,
     pieces: pieces.list,

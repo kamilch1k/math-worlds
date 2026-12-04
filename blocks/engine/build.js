@@ -212,6 +212,9 @@ export function createBuild({ scene, atlas, particles, blocks, structure, origin
     setGhost(opacity) {
       ghost.setOpacity(opacity);
     },
+    hideGhost(hidden) {
+      ghost.mask(hidden);
+    },
     update(dt) {
       animateDrops(dt);
       animateWobble(dt);

@@ -4,6 +4,9 @@ import { uTime } from './materials.js';
 const SHADOW_SIZE = 2048;
 const SHADOW_REACH = 21;
 const DUSK_SPEED = 0.6;
+const DOME_RADIUS = 420;
+// The dome is centred on the island and the camera can stand 200 blocks back from it.
+const CAMERA_FAR = 900;
 
 const vertexShader = `
 varying vec3 vDir;
@@ -50,7 +53,9 @@ function palette(spec) {
 
 /** Sky dome, sun, ambient light and fog, with a dusk control for the round-end shot (biome.sky). */
 export function createSky(stage, config) {
-  const { scene } = stage;
+  const { scene, camera } = stage;
+  camera.far = CAMERA_FAR;
+  camera.updateProjectionMatrix();
   const day = palette(config.day);
   const evening = palette(config.evening);
   const now = palette(config.day);
@@ -67,7 +72,7 @@ export function createSky(stage, config) {
     uTime,
   };
   const dome = new THREE.Mesh(
-    new THREE.SphereGeometry(420, 32, 16),
+    new THREE.SphereGeometry(DOME_RADIUS, 32, 16),
     new THREE.ShaderMaterial({ uniforms, vertexShader, fragmentShader, side: THREE.BackSide, depthWrite: false, fog: false }),
   );
   dome.renderOrder = -1;

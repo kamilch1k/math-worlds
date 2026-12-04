@@ -99,5 +99,9 @@ function merge(base, over) {
 export function resolveBiome(biome) {
   const missing = REQUIRED.filter((key) => !biome?.[key]);
   if (missing.length) throw new Error(`Biome is missing: ${missing.join(', ')}`);
-  return merge(DEFAULTS, biome);
+  const resolved = merge(DEFAULTS, biome);
+  // The island's own layout object gets the defaults too: its terrain and extras may import it, and it
+  // must be the same thing as game.layout.
+  if (biome.layout) resolved.layout = Object.assign(biome.layout, resolved.layout);
+  return resolved;
 }

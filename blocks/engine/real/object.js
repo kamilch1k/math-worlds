@@ -163,7 +163,7 @@ export class RealObject {
     return out.set(out.x + x * lift, out.y + y * lift, out.z + z * lift);
   }
 
-  drawPiece(piece, index) {
+  drawPiece(piece) {
     const { group } = piece;
     const age = (this.time - piece.born) / APPEAR_TIME;
     let size = age >= 1 ? 1 : age <= 0 ? 0 : outBack(age);
@@ -182,7 +182,7 @@ export class RealObject {
     matrix.compose(position, rotation, scale.set(piece.w * size, piece.h * size, piece.d * size));
     const lit = group?.lit ?? 0;
     const bright = (1 + lit * 0.2) * (1 - (group?.dim ?? 0) * 0.5);
-    this.rig.pieces.write(index, matrix, piece.ids, piece.tint, bright, piece.glow + lit * 0.22);
+    this.rig.pieces.write(piece.shape, matrix, piece.ids, piece.tint, bright, piece.glow + lit * 0.22);
   }
 
   drawSigns(camera, pixelsAt) {

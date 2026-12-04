@@ -49,6 +49,7 @@ export function createGhost(planned, blockMatrix) {
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   let opacity = 0;
   let flash = 0;
+  let masked = false;
 
   return {
     mesh,
@@ -76,8 +77,12 @@ export function createGhost(planned, blockMatrix) {
     setOpacity(value) {
       opacity = value;
     },
+    // Out of sight whatever the opacity says, until unmasked.
+    mask(hidden) {
+      masked = hidden;
+    },
     update(dt) {
-      uniforms.uOpacity.value = approach(uniforms.uOpacity.value, opacity, 3, dt);
+      uniforms.uOpacity.value = approach(uniforms.uOpacity.value, masked ? 0 : opacity, 3, dt);
       flash = Math.max(0, flash - dt);
       uniforms.uFlash.value = flash / FLASH_TIME;
       mesh.visible = uniforms.uOpacity.value > 0.01;

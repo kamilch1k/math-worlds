@@ -11,8 +11,8 @@ const PASSENGER_SCALE = 0.65;
 const PASSENGER_BACK = 0.3;
 
 /** The floats under a deck and the dark boards that make the joints between its planks read. */
-export function floats(add, palette, { x = 0, z = 0, width, depth, group = null }) {
-  add.box(x, 0.04, z, width - 0.06, 0.12, depth - 0.06, 'plain', { group, tint: tintOf(palette.mortar) });
+export function floats(add, palette, { x = 0, z = 0, width, depth, group = null, deck = palette.mortar }) {
+  add.box(x, 0.04, z, width - 0.06, 0.12, depth - 0.06, 'plain', { group, tint: tintOf(deck) });
   const logs = Math.max(2, Math.round(width / 2.4) + 1);
   for (let i = 0; i < logs; i++) {
     const at = x - width / 2 + 0.3 + (i * (width - 0.6)) / (logs - 1);
@@ -27,11 +27,12 @@ function mast(add, palette, x, z) {
   add.box(x + 0.54, 1.09, z + 0.05, 0.94, 0.2, 0.02, 'plain', { born: 0.5, tint: tintOf(palette.flowers[0]) });
 }
 
-// Passengers stand on the far row, at its ends.
+// Passengers stand on the far row: at its ends, and in the middle of a long one for a third kind.
 function passengers(layout, palette, rows, cols) {
   // An island with no cube pet may name no friends: its rafts sail empty.
   if (!palette.animals.length) return [];
   const columns = cols > 2 ? [0, cols - 1] : [cols - 1];
+  if (cols > 4 && palette.animals.length > 2) columns.push(Math.floor((cols - 1) / 2));
   return columns.map((c, i) => ({
     parts: palette.animals[i % palette.animals.length],
     at: [(c - (cols - 1) / 2) * PITCH.x, DECK + PLANK.h, -((rows - 1) / 2) * PITCH.z - PASSENGER_BACK],

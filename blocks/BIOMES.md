@@ -94,6 +94,10 @@ Floating islands: use `liquid.type: 'none'` and give columns a `bottom` for a ro
   focus: { x, z } }             // middle of the build, for camera and effects
 ```
 
+Fields you leave out get the defaults (`engine/defaults.js`). They are written into your own `LAYOUT`
+object when the island loads, so it is the same object as `game.layout`. That happens after your modules
+are evaluated: read defaulted fields inside functions, not at the top level of a module.
+
 ### liquid, flows, plants
 
 - `liquid`: `{ type: 'water', y, colors: { deep, shallow, foam } }`,
@@ -107,6 +111,8 @@ Floating islands: use `liquid.type: 'none'` and give columns a `bottom` for a ro
   size: [min,max] }] }`. `px(x,y,color)` paints a 16 x 16 sprite whose `y = 15` is the ground.
 
 ### sky and ambient
+
+The engine sets the camera's far plane (900) so the sky is never cut; don't change `camera.far`.
 
 `sky`: `{ sunDir, discSize (0 = no sun), fog: [near, far], duskAmount, day, evening, clouds }`.
 `day` / `evening`: `{ zenith, band, horizon, glow, disc, sun, sunPower, sky, ground, skyPower, light,
@@ -160,6 +166,10 @@ Multiplication, division and area problems are built on your island at their exa
 walls, windows, crates, wheat fields, gardens, flower beds, floors, paths, rafts, shared rows and area
 plots. **You get all of them without writing anything.** Add `real: {…}` only to swap materials.
 
+A multiplication or division problem picks its thing at random; to check one, add `&thing=<id>` to the URL:
+`wall window crates field garden flowers floor path raft`, or `seeds flowers planks` for division. The
+fill-in sheet always shows a wheat field, with room made five rows or columns at a time.
+
 Land objects stand on a terrace in front of the build, rafts on the liquid past the front shore. The camera
 glides in, so keep the ground from `z = 8` forward free of anything tall. The terrace starts at `z = 7.6`
 and steps forward past blocks higher than your ground. `layout.real: { x, z }` moves it: `x` is the middle
@@ -181,11 +191,11 @@ no wide cracks (they read as more blocks or hide the gaps).
 | `pane`, `crate` | `'ice'`, `'crate'` | window glass, crates |
 | `rowShade` | `[1.2, 0.66]` | brightness of every other row |
 | `mortar`, `pallet` | colours | joints of walls and rafts, boards under crates |
-| `wheat` | `[stalk, ear, other ear]` | field crop colours |
+| `wheat` | `[stalk, ear, other ear]` | colours of the wheat clumps; keep them golden-green so they read as wheat |
 | `cropGlow` | `0` | glow of ears and flower heads |
 | `sprout`, `flowers`, `heart` | colour, 4 colours, colour | plants |
 | `sack`, `seed`, `mark`, `sail` | colours | seed sacks, counted area squares, raft sail |
-| `friends` | a duckling | raft passengers besides your cube pet: a list of `boxModel` part lists, feet at `y 0`, facing `+z`, under one block wide. A function `pet` cannot ride |
+| `friends` | a duckling | raft passengers after your cube pet (two ride, a third on rafts 5 or more wide): a list of `boxModel` part lists, feet at `y 0`, facing `+z`, under one block wide. A function `pet` cannot ride |
 
 ### streak and extras
 

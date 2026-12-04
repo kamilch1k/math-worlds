@@ -53,3 +53,12 @@ body { background: var(--page); }
   .isle-icon { width: 28px; height: 28px; }
   .isle-name { display: none; }
 }
+
+@media (max-width: 480px) {
+  .brand { font-size: 9px; }
+}
+
+/* Eight islands do not fit in one row beside the card here, so they sit four by two. */
+@media (min-width: 860px) and (max-width: 1100px) {
+  .isles { display: grid; grid-template-columns: repeat(4, 66px); }
+}

@@ -8,10 +8,14 @@ const PILE_PITCH = 0.7;
 const PLOT_GAP = 0.46;
 const PILE_GAP = 1.5;
 const SIGN_ROOM = 1.6;
-// A place has room for this many things in a line; more of them take further lines.
-const LINE = 10;
-// Stock widths to try: never the number of places or of things in one, which would give the answer away.
-const PILE_WIDTHS = [10, 8, 7, 9, 6];
+// A place has room for LINE things in a line, more take further lines. Stock widths to try: never the
+// number of places or of things in one, which would give the answer away.
+const SHAPES = [
+  { line: 10, pileWidths: [10, 8, 7, 9, 6] },
+  { line: 5, pileWidths: [5, 4, 6, 3, 7] },
+];
+// How much of its depth a thing on the ground keeps on screen.
+const DEPTH_SEEN = 0.9;
 const TOP = 0.12;
 
 function sack({ pieces, group, born, x, y, z }, palette) {
@@ -43,20 +47,17 @@ const THEMES = {
 
 // Soil for a place or the stock on land; on water, floats with a dark deck.
 function base(pieces, palette, theme, { x, z, width, depth, group = null, tile, tone = 1 }) {
-  if (theme.view === 'water') floats(pieces, palette, { x, z, width, depth, group });
+  if (theme.view === 'water') floats(pieces, palette, { x, z, width, depth, group, deck: palette.pallet });
   else pieces.box(x, 0, z, width, TOP, depth, tile, { group, born: 0.05, tint: shade(tone) });
 }
 
-export function shareLayout(rig, id, n, count) {
-  const theme = THEMES[id];
-  const { palette } = rig;
-  const pieces = createPieces(rig.atlas);
+// Sizes of the stock and the places with `line` things to a line.
+function measure(n, count, { line, pileWidths }) {
   const per = n / count;
-  const cap = Math.min(LINE, n);
-  const lines = Math.max(1, Math.ceil(per / LINE));
-  const pileWide = Math.min(n, PILE_WIDTHS.find((w) => w !== count && w !== per));
+  const cap = Math.min(line, n);
+  const lines = Math.max(1, Math.ceil(per / line));
+  const pileWide = Math.min(n, pileWidths.find((w) => w !== count && w !== per));
   const pileLines = Math.ceil(n / pileWide);
-
   const pileW = pileWide * PILE_PITCH;
   const pileD = pileLines * PILE_PITCH;
   const plotW = cap * SLOT.x + 0.2;
@@ -64,6 +65,20 @@ export function shareLayout(rig, id, n, count) {
   const plotsD = count * plotD + (count - 1) * PLOT_GAP;
   const width = pileW + PILE_GAP + plotW + SIGN_ROOM;
   const depth = Math.max(pileD + 0.4, plotsD);
+  return { line, per, lines, pileWide, pileW, pileD, plotW, plotD, plotsD, width, depth };
+}
+
+// The shape that draws the things biggest in the free part of the screen.
+function fitted(n, count, room) {
+  const scale = ({ width, depth }) => Math.min(room.width / width, room.height / (depth * DEPTH_SEEN));
+  return SHAPES.map((shape) => measure(n, count, shape)).reduce((best, next) => (scale(next) > scale(best) ? next : best));
+}
+
+export function shareLayout(rig, id, n, count) {
+  const theme = THEMES[id];
+  const { palette } = rig;
+  const pieces = createPieces(rig.atlas);
+  const { line, per, lines, pileWide, pileW, pileD, plotW, plotD, plotsD, width, depth } = fitted(n, count, rig.room());
   const left = -width / 2;
   const plotLeft = left + pileW + PILE_GAP;
   // Places are numbered from the one nearest the camera.
@@ -89,8 +104,8 @@ export function shareLayout(rig, id, n, count) {
     const z = -pileD / 2 + PILE_PITCH / 2 + Math.floor(at / pileWide) * PILE_PITCH;
     theme.item({ pieces, group, born: 0.15 + (i / n) * 0.4, x, y: top, z, i: plot }, palette);
     const to = {
-      x: plotLeft + 0.1 + SLOT.x * ((slot % LINE) + 0.5),
-      z: plotZ(plot) - plotD / 2 + SLOT.z * (Math.floor(slot / LINE) + 0.5),
+      x: plotLeft + 0.1 + SLOT.x * ((slot % line) + 0.5),
+      z: plotZ(plot) - plotD / 2 + SLOT.z * (Math.floor(slot / line) + 0.5),
     };
     return { group, plot, slot, delta: [to.x - x, 0, to.z - z] };
   });

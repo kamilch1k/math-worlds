@@ -6,6 +6,7 @@ import { ArrayObject } from './array.js';
 import { ShareObject } from './share.js';
 import { AreaObject } from './area.js';
 import { pickArray, pickShare } from './pick.js';
+import { SheetField } from './sheet-field.js';
 
 const MAX_SIDE = 12;
 const MAX_THINGS = 100;
@@ -13,16 +14,21 @@ const MAX_THINGS = 100;
 const MAX_PER_PLACE = 30;
 
 const MAKERS = {
-  array(rig, problem, last) {
+  array(rig, problem, last, asked) {
     const { rows, cols } = problem.viz;
     if (rows > MAX_SIDE || cols > MAX_SIDE) return null;
-    last.array = pickArray(rows, cols, last.array?.id);
+    if (problem.topic === 'sheet') {
+      const seen = last.sheet;
+      last.sheet = { rows, cols };
+      return new SheetField(rig, problem, seen);
+    }
+    last.array = pickArray(rows, cols, last.array?.id, asked);
     return new ArrayObject(rig, problem, last.array);
   },
-  share(rig, problem, last) {
+  share(rig, problem, last, asked) {
     const { n, groups } = problem.viz;
     if (n > MAX_THINGS || n / groups > MAX_PER_PLACE || n % groups) return null;
-    last.share = pickShare(last.share);
+    last.share = pickShare(last.share, asked);
     return new ShareObject(rig, problem, last.share);
   },
   shape(rig, problem) {
@@ -37,9 +43,11 @@ export function createReal(deps) {
   const rig = createRig({ ...deps, palette: realPalette(deps.biome, deps.terrain) });
   const last = {};
   const waiting = [];
+  // ?thing=<theme id> always builds that thing, to check it (BIOMES.md).
+  const asked = new URLSearchParams(location.search).get('thing');
 
   return {
-    make: (problem) => MAKERS[problem.viz.type]?.(rig, problem, last) ?? null,
+    make: (problem) => MAKERS[problem.viz.type]?.(rig, problem, last, asked) ?? null,
     // Runs `grow` when the parts of the solved object reach the house (at once if none fly).
     afterArrival(grow) {
       const wait = rig.takeDelay();

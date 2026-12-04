@@ -55,7 +55,7 @@ export function realPalette(biome, terrain) {
     rowShade: [1.2, 0.66],
     mortar: '#3b2a20',
     pallet: '#8a5a32',
-    wheat: ['#c9a23a', '#ffd447', '#f29a2c'],
+    wheat: ['#9fb23a', '#ffd447', '#eeab2c'],
     cropGlow: 0,
     sprout: '#4fc23f',
     flowers: ['#ff4f5e', '#ffd447', '#a97bff', '#ff8fc8'],
@@ -65,7 +65,7 @@ export function realPalette(biome, terrain) {
     mark: '#ffe14d',
     sail: '#fff8ec',
     // Passengers of a raft: the island's pet and its friends (boxModel parts, feet at y 0, facing +z).
-    animals: pet ? [...friends, pet] : friends,
+    animals: pet ? [pet, ...friends] : friends,
     ...own,
   };
 }

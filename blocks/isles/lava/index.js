@@ -74,7 +74,6 @@ export default {
     rowShade: [1.6, 0.8],
     mortar: '#0d0810',
     pallet: '#3a2228',
-    wheat: ['#8a3a1a', '#ffc23a', '#ff6a1a'],
     cropGlow: 0.25,
     sprout: '#ffa22e',
     flowers: ['#ff4d1a', '#ffc23a', '#c77dff', '#4fe0d0'],

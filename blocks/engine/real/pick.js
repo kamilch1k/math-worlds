@@ -21,13 +21,16 @@ const SUITS = [
 ];
 const SHARES = ['seeds', 'flowers', 'planks'];
 
-export function pickArray(rows, cols, lastId) {
+export function pickArray(rows, cols, lastId, asked) {
+  const forced = SUITS.find(([theme]) => theme.id === asked);
+  if (forced) return forced[0];
   const weighted = SUITS.map(([theme, suits]) => [theme, theme.id === lastId ? 0 : suits(rows, cols)]);
   let roll = Math.random() * weighted.reduce((sum, [, weight]) => sum + weight, 0);
   return weighted.find(([, weight]) => (roll -= weight) < 0)?.[0] ?? WALL;
 }
 
-export function pickShare(last) {
+export function pickShare(last, asked) {
+  if (SHARES.includes(asked)) return asked;
   const others = SHARES.filter((id) => id !== last);
   return others[Math.floor(Math.random() * others.length)];
 }

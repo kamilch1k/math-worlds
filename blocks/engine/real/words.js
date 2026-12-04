@@ -19,7 +19,7 @@ const ARRAYS = {
   wall: { ru: 'Строим стену', en: 'Building a wall', by: ['блоку', 'блока', 'блоков'], unit: 'block' },
   window: { ru: 'Вставляем окна', en: 'Glass windows', by: ['стеклу', 'стекла', 'стёкол'], unit: 'pane' },
   crates: { ru: 'Склад', en: 'Stacked crates', by: ['ящику', 'ящика', 'ящиков'], unit: 'crate' },
-  field: { ru: 'Поле пшеницы', en: 'A wheat field', by: ['колосу', 'колоса', 'колосьев'], unit: 'ear', rows: ROWS },
+  field: { ru: 'Поле пшеницы', en: 'A wheat field', by: ['кустику', 'кустика', 'кустиков'], unit: 'clump', rows: ROWS },
   garden: { ru: 'Огород', en: 'A garden', by: ['ростку', 'ростка', 'ростков'], unit: 'sprout', rows: ['грядка', 'грядки', 'грядок'], row: 'bed' },
   flowers: { ru: 'Клумба', en: 'A flower bed', by: ['цветку', 'цветка', 'цветков'], unit: 'flower' },
   floor: { ru: 'Кладём пол', en: 'Laying a floor', by: ['плитке', 'плитки', 'плиток'], unit: 'tile' },

@@ -50,7 +50,8 @@ export function updateGroup(group, time, dt) {
 /**
  * Collects pieces in object coordinates. Tiles are atlas tile names, one for all faces or { side, top, bottom }.
  * box(x, y, z, w, h, d, tile, extra): (x, y, z) is the middle of the box's bottom face;
- * extra: { tint: [r, g, b], glow, group, born: seconds until it pops in, part: its role in the payoff }.
+ * extra: { tint: [r, g, b], glow, group, born: seconds until it pops in, part: its role in the payoff,
+ * shape: a mesh.js shape other than 'box' (w, h and d then scale it) }.
  */
 export function createPieces(atlas) {
   const list = [];
@@ -64,8 +65,8 @@ export function createPieces(atlas) {
   }
   return {
     list,
-    box(x, y, z, w, h, d, tile, { tint = [1, 1, 1], glow = 0, group = null, born = 0, part = '' } = {}) {
-      const piece = { x, y, z, w, h, d, ids: tileIds(tile), tint, glow, group, born, part, flyAt: Infinity };
+    box(x, y, z, w, h, d, tile, { tint = [1, 1, 1], glow = 0, group = null, born = 0, part = '', shape = 'box' } = {}) {
+      const piece = { x, y, z, w, h, d, ids: tileIds(tile), tint, glow, group, born, part, shape, flyAt: Infinity };
       list.push(piece);
       return piece;
     },

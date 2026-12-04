@@ -14,13 +14,20 @@ that asks for it.
 
 | Folder | World |
 | --- | --- |
-| `blocks/` | Cube Isle: a voxel island where every right answer builds your house |
+| `blocks/` | Cube Isle: eight voxel islands (meadow, lava, desert, snow, jungle, blossom, mushroom, sky), each with its own building, pet and sky |
 | `cats/` | Cat Café: kittens move in as you solve |
 | `reef/` | Deep Reef: new fish hatch and join your school |
 | `space/` | Star Hop: a rocket flies to new planets |
 | `astro/` | Observatory, the astronomy section: word problems in a 3D solar system, on planet surfaces and by far stars, plus an explore mode with fact cards |
 
 Sound starts off on every page; turn it on with the gear button (remembered in localStorage).
+
+## Cube Isle islands
+
+The switcher in the menu (or `blocks/?isle=<id>`) picks the island; the choice is remembered. Every right answer
+adds blocks to that island's building. Times, dividing and area stand in the world as things to count: wheat
+fields, walls, windows, crates, gardens, floors, paths, rafts, shared seeds, flowers and planks, and fenced plots.
+`&thing=<id>` forces one kind of thing for checks. `blocks/BIOMES.md` describes how to add an island.
 
 ## Timers
 
