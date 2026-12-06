@@ -174,7 +174,7 @@ Set `real.openingArray` to a multiplication theme for the first array of a round
 with `field`, which stands on its own islet past the shore. Its rows sit on stepped terraces alongside
 an irrigation ditch. The `thing` URL parameter takes priority.
 
-Land objects stand on a terrace in front of the build, rafts on the liquid past the front shore. The camera
+Other land objects stand on a terrace in front of the build, rafts on the liquid past the front shore. The camera
 glides in, so keep the ground from `z = 8` forward free of anything tall. The terrace starts at `z = 7.6`
 and steps forward past blocks higher than your ground. `layout.real: { x, z }` moves it: `x` is the middle
 of the objects (default `focus.x`), `z` the terrace's back edge. On a floating island (`liquid.type:

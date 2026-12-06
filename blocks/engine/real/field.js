@@ -5,7 +5,6 @@ const PITCH_X = 1.22;
 const PITCH_Z = 1.42;
 const TIER = 0.44;
 const GRASS = { side: 'farmTurfSide', top: 'farmTurf', bottom: 'farmLoam' };
-const BUILT = -1;
 const surface = (row) => Math.floor(row / 2) * TIER;
 
 function bed(palette, { pieces, group, r, c, x, z, born }) {
@@ -73,7 +72,7 @@ function landform(layout, rows, cols) {
 
   // Two pixel-bright highlights below the pour suggest spray at the bottom of the cliff.
   for (const [dx, dy, w] of [[-0.21, -0.79, 0.18], [0.14, -1.19, 0.13]]) {
-    add.box(waterX + dx, dy, depth / 2 + 0.48, w, 0.22, 0.055, 'plain', { born: BUILT, tint: tintOf('#a6f2e5') });
+    add.box(waterX + dx, dy, depth / 2 + 0.48, w, 0.22, 0.055, 'plain', { born, tint: tintOf('#a6f2e5') });
   }
 }
 
