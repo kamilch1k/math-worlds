@@ -6,6 +6,7 @@ const ISLAND_R = 13;
 // Trees stand behind and beside the house so none hides the hero from the front camera.
 const TREES = [[8, -7], [10, 2], [-11, -6], [-6, -9], [-8, 7], [2, -10], [11, -3], [-9, 4]];
 const ORE_CHANCE = 0.07;
+const BLUFF = { x: 9.2, z: -2.4 };
 
 // Top block and soil kind of one column, or null for open sea.
 function column(x, z) {
@@ -22,6 +23,8 @@ function column(x, z) {
   if (d > ISLAND_R - 2.2) return { top: 0, kind: 'sand' };
   if (hill < HILL.r + 1.4) return { top: HILL.top - 3, kind: 'hill' };
   if (inRect(LAYOUT.plot, x, z)) return { top: 1, kind: 'grass' };
+  const bluff = Math.hypot(cx - BLUFF.x, (cz - BLUFF.z) * 0.68);
+  if (bluff < 2.7) return { top: bluff < 1.6 ? 4 : 2, kind: 'hill' };
   return { top: wobble > 0.62 ? 2 : 1, kind: 'grass' };
 }
 
@@ -57,6 +60,11 @@ function features(world) {
   for (const [x, z] of TREES) {
     const col = world.column(x, z);
     if (col && col.kind !== 'sand' && !inRect(world.layout.plot, x, z)) plantTree(world, x, col.top + 1, z);
+  }
+  // Mossy sea stacks at the bluff's foot show through the island's clear shallows.
+  for (const [x, z, height] of [[12, 3, 3], [13, 3, 2], [13, 2, 1], [12, 6, 2], [11, 6, 1], [11, 7, 1], [-12, 5, 2]]) {
+    for (let y = 0; y < height; y++) world.fill(x, y, z, 'stone');
+    if (height > 1) world.fill(x, height, z, 'grass');
   }
 }
 

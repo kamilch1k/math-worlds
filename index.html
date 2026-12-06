@@ -6,17 +6,31 @@
   <title>Math Worlds</title>
   <link rel="icon" href="assets/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap">
   <link rel="stylesheet" href="home/home.css">
 </head>
 <body>
-  <div class="sky" aria-hidden="true"></div>
-  <header class="head">
-    <h1 class="logo"><span>Math</span> <span>Worlds</span></h1>
-    <p class="tagline" data-text="tagline"></p>
-    <div class="lang-row"></div>
+  <header class="topbar shell">
+    <h1 class="brand"><img src="assets/icon.svg" width="36" height="36" alt="">Math Worlds</h1>
+    <div class="lang-row" role="group"></div>
   </header>
-  <main class="worlds"></main>
+  <main class="shell">
+    <section class="feature" aria-labelledby="feature-title">
+      <div class="feature-content">
+        <h2 id="feature-title"></h2>
+        <p class="feature-text"></p>
+        <a class="feature-play" href="blocks/?isle=harvest"><span class="feature-label"></span><span class="feature-arrow" aria-hidden="true"></span></a>
+      </div>
+    </section>
+    <section class="catalog" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <h2 id="catalog-title"></h2>
+        <p class="tagline"></p>
+      </div>
+      <div class="worlds"></div>
+    </section>
+  </main>
   <script type="module" src="home/home.js"></script>
 </body>
 </html>

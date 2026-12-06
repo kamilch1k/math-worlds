@@ -62,22 +62,34 @@ function landSite(terrain, biome, layout) {
   return { x: originX, y: Math.max(top, biome.layout.ground) + LIFT, z: back - foot.z0 };
 }
 
-function seaSite(terrain, biome, layout) {
-  const { box } = layout;
-  const originX = (biome.layout.real?.x ?? biome.layout.focus.x) - (box.x0 + box.x1) / 2;
+function beyondShore(terrain, x0, x1) {
   let shore = BACK_Z;
-  for (let x = Math.floor(originX + box.x0); x <= originX + box.x1; x++) {
+  for (let x = Math.floor(x0); x <= x1; x++) {
     for (let z = SEA_REACH; z > shore; z--) {
       if (terrain.isLand(x, z)) shore = z + 1;
     }
   }
+  return shore + SHORE_GAP;
+}
+
+function seaSite(terrain, biome, layout) {
+  const { box } = layout;
+  const x = (biome.layout.real?.x ?? biome.layout.focus.x) - (box.x0 + box.x1) / 2;
+  const z = beyondShore(terrain, x + box.x0, x + box.x1) - box.z0;
   // A floating island has no sea: the raft then hovers level with the ground.
   const y = biome.liquid.type === 'none' ? biome.layout.ground - 0.5 : biome.liquid.y + 0.12;
-  return { x: originX, y, z: shore + SHORE_GAP - box.z0 };
+  return { x, y, z };
 }
 
 /** The world position of the layout's origin; a land object also gets its terrace pieces. */
 export function placeLayout(terrain, biome, palette, layout, add) {
+  if (layout.view === 'field') {
+    const { ground } = layout;
+    const x = biome.layout.real?.x ?? biome.layout.focus.x;
+    const z = beyondShore(terrain, x + ground.x0, x + ground.x1) - ground.z0;
+    const y = biome.liquid.type === 'none' ? biome.layout.ground - 0.85 : biome.liquid.y + 2.25;
+    return { x, y, z };
+  }
   if (!layout.ground) return seaSite(terrain, biome, layout);
   const origin = landSite(terrain, biome, layout);
   terrace(layout, palette, add, origin.y + 0.4);

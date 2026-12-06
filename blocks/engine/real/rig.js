@@ -10,6 +10,7 @@ import { placeLayout } from './site.js';
 // Camera angles per kind of object: azimuth and elevation in radians.
 const VIEWS = {
   flat: { az: 0, el: 1.0 },
+  field: { az: -0.22, el: 0.93 },
   water: { az: 0, el: 0.95 },
   upright: { az: 0.17, el: 0.2 },
 };

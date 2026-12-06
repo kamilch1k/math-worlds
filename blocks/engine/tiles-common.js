@@ -1,7 +1,7 @@
 // Tiles every island has: building materials and the blocks of the 3D problem pictures.
 // An island's `textures` add to these, and may repaint one by using its name.
 import {
-  speckled, cracked, bark, rings, leafy, planksOf, cobbleOf, bricksOf, shinglesOf,
+  speckled, coveredSide, cracked, bark, rings, leafy, planksOf, cobbleOf, bricksOf, shinglesOf,
   polished, patterned, windowOf, doorHalf, lanternOf,
 } from './painters.js';
 
@@ -67,6 +67,26 @@ export const COMMON_TILES = {
       for (let y = 2 + (x % 3); y < 14; y++) p.set(x, y, '#b0773c');
     }
     for (const y of [2, 13]) p.set(7, y, '#5a3a1c');
+  },
+  farmTurf: speckled(['#609f43', '#71a948', '#69a63e', '#80ac4f'], [[['#a0bb52', '#52833c'], 21]]),
+  farmTurfSide: coveredSide(['#966040', '#ab6a4a', '#875035'], ['#609f43', '#71a948', '#80ac4f'], ['#4d813e', '#588d3f'], ['#ad8260', '#775b48']),
+  farmLoam: speckled(['#9e643f', '#8a593d', '#ad7048', '#9c704f'], [[['#765846', '#c08e66'], 26]]),
+  farmRock: cracked(['#9a9082', '#8a8177', '#a49886', '#928578'], ['#72665c', '#827466']),
+  farmFurrows(p) {
+    p.each((x, y) => {
+      const rim = x === 0 || y === 0 || x === 15 || y === 15;
+      const colors = x % 5 < 2 ? ['#6e3f27', '#7b4829'] : ['#995b33', '#a26237', '#ac6637'];
+      p.set(x, y, rim ? '#74452d' : p.pick(colors));
+    });
+  },
+  farmWater(p) {
+    p.fill(['#39b8ad', '#42bdb5', '#51c7b6']);
+    for (let i = 0; i < 11; i++) {
+      const x = p.int(14);
+      const y = p.int(16);
+      p.set(x, y, '#a9e5c7');
+      p.set(x + 1, y, '#66d6c0');
+    }
   },
   // White with a little grain: small things tint it any colour.
   plain: speckled(['#ffffff', '#f6f6f6', '#fcfcfc'], [[['#e8e8e8'], 14]]),

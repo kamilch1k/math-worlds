@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Часовая ярмарка · Clockwork Fair</title>
+  <link rel="icon" href="../assets/icon.svg">
+  <link rel="stylesheet" href="../core/hud.css">
+  <style>
+    :root {
+      --font: 'Rubik', system-ui, sans-serif;
+      --title-font: 'Rubik', system-ui, sans-serif;
+      --ink: #321f43;
+      --muted: #684e74;
+      --card: rgba(255, 242, 229, 0.93);
+      --card-edge: #fff6ec;
+      --card-shadow: 0 18px 52px #1a0d3780;
+      --accent: #b63859;
+      --accent-ink: #fff9f1;
+      --accent-shade: #842744;
+      --key: #fff7ec;
+      --key-ink: #321f43;
+      --key-shade: #d9b7bb;
+      --good: #217c61;
+      --bad: #b63859;
+      --time: linear-gradient(90deg, #d74d70, #eeac60);
+    }
+    body { background: #30204e; }
+    .answer { background: rgba(255, 255, 255, 0.65); }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <script type="module">
+    import { boot } from '../core/app.js';
+    import { createFair, FAIR_META } from './world.js';
+
+    boot(createFair, FAIR_META);
+  </script>
+</body>
+</html>

@@ -27,7 +27,7 @@ const clamp01 = (k) => Math.min(1, Math.max(0, k));
  * A countable object standing in the world: the handle core asks world.real for (core/CONTRACTS.md).
  * A subclass makes the layout (build) and says what wrong, step, solved and reveal show.
  *
- * Layout: { pieces, groups, box: { x0, x1, y0, y1, z0, z1 }, view: 'flat' | 'upright' | 'water',
+ * Layout: { pieces, groups, box: { x0, x1, y0, y1, z0, z1 }, view: 'flat' | 'field' | 'upright' | 'water',
  *   ground: footprint of its terrace or null, signSize, hop: [x, y, z], animals?, use? }
  */
 export class RealObject {

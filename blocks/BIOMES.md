@@ -1,11 +1,11 @@
 # Cube Isle biomes
 
 A biome is one self-contained folder, `blocks/isles/<id>/`, whose `index.js` default-exports one object.
-The engine (`blocks/engine/`) turns that object into an island. **To add a biome you only create your
-folder.** Never edit `engine/`, `isles/registry.js`, another isle or `core/`.
+The engine (`blocks/engine/`) turns that object into an island. Add a biome folder and a switcher
+entry for the new ID in `isles/registry.js`.
 
 - Open it at `blocks/?isle=<id>`. An unknown, missing or broken island falls back to the meadow.
-- The ids are already registered: `meadow`, `lava`, `desert`, `snow`, `jungle`, `cherry`, `mushroom`, `sky`.
+- The registered IDs are `meadow`, `harvest`, `lava`, `desert`, `snow`, `jungle`, `cherry`, `mushroom`, `sky`.
   The switcher (menu screen) shows an island as soon as `isles/<id>/index.js` exists. Its name and icon
   there come from the registry; the title on the page comes from your `name`.
 - Working examples: `isles/meadow/` (water, hill, trees, lambs) and `isles/lava/` (lava sea, volcano,
@@ -164,11 +164,15 @@ c: 0xrrggbb, r?, g? (glows) }`, facing `+z`. For something else, `pet` may be a 
 
 Multiplication, division and area problems are built on your island at their exact size (`engine/real/`):
 walls, windows, crates, wheat fields, gardens, flower beds, floors, paths, rafts, shared rows and area
-plots. **You get all of them without writing anything.** Add `real: {…}` only to swap materials.
+plots. **You get all of them without writing anything.** Use `real: {…}` to set materials or an opening theme.
 
 A multiplication or division problem picks its thing at random; to check one, add `&thing=<id>` to the URL:
 `wall window crates field garden flowers floor path raft`, or `seeds flowers planks` for division. The
 fill-in sheet always shows a wheat field, with room made five rows or columns at a time.
+
+Set `real.openingArray` to a multiplication theme for the first array of a round. Harvest Isle opens
+with `field`, which stands on its own islet past the shore. Its rows sit on stepped terraces alongside
+an irrigation ditch. The `thing` URL parameter takes priority.
 
 Land objects stand on a terrace in front of the build, rafts on the liquid past the front shore. The camera
 glides in, so keep the ground from `z = 8` forward free of anything tall. The terrace starts at `z = 7.6`

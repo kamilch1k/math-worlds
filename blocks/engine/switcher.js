@@ -1,5 +1,5 @@
 import { local } from '../../core/i18n.js';
-import { el, button } from '../../core/dom.js';
+import { el } from '../../core/dom.js';
 import { availableIsles } from './loader.js';
 
 const LABEL = { ru: 'Выбери остров', en: 'Choose an island' };
@@ -19,15 +19,14 @@ function pixelIcon({ icon, colors }) {
   return canvas;
 }
 
-// Reloads the page on the chosen island, keeping any other query parameters.
-function go(id) {
+function isleUrl(id) {
   const url = new URL(location.href);
   url.searchParams.set('isle', id);
-  location.assign(url);
+  return url.href;
 }
 
 /**
- * The row of island buttons shown on the menu screen. It lives outside the core HUD:
+ * The island links shown on the menu screen. The switcher lives outside the core HUD:
  * show(on) is called from the world's menu and round hooks.
  */
 export function createSwitcher(currentId) {
@@ -40,16 +39,23 @@ export function createSwitcher(currentId) {
     root.setAttribute('aria-label', local(LABEL));
     root.replaceChildren(...entries.map((isle) => {
       const current = isle.id === currentId;
-      const node = button(current ? 'isle active' : 'isle', '', () => {
-        if (!current) go(isle.id);
-      });
+      const node = el('a', current ? 'isle active' : 'isle');
+      node.href = isleUrl(isle.id);
       node.dataset.isle = isle.id;
       node.title = local(isle.name);
       node.setAttribute('aria-label', local(isle.name));
-      node.setAttribute('aria-current', String(current));
+      if (current) node.setAttribute('aria-current', 'page');
       node.append(pixelIcon(isle), el('span', 'isle-name', local(isle.name)));
       return node;
     }));
+    centreCurrent();
+  }
+
+  function centreCurrent() {
+    const current = root.querySelector('[aria-current]');
+    if (current && !root.hidden) {
+      root.scrollLeft = current.offsetLeft - (root.clientWidth - current.clientWidth) / 2;
+    }
   }
 
   window.addEventListener('langchange', render);
@@ -62,6 +68,7 @@ export function createSwitcher(currentId) {
   return {
     show(on) {
       root.hidden = !on;
+      if (on) centreCurrent();
     },
   };
 }

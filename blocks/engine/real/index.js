@@ -22,7 +22,8 @@ const MAKERS = {
       last.sheet = { rows, cols };
       return new SheetField(rig, problem, seen);
     }
-    last.array = pickArray(rows, cols, last.array?.id, asked);
+    last.array = pickArray(rows, cols, last.array?.id, asked || last.openingArray);
+    last.openingArray = null;
     return new ArrayObject(rig, problem, last.array);
   },
   share(rig, problem, last, asked) {
@@ -41,7 +42,8 @@ const MAKERS = {
 /** deps: what createRig needs, but the palette. */
 export function createReal(deps) {
   const rig = createRig({ ...deps, palette: realPalette(deps.biome, deps.terrain) });
-  const last = {};
+  const openingArray = deps.biome.real?.openingArray;
+  const last = { openingArray };
   const waiting = [];
   // ?thing=<theme id> always builds that thing, to check it (BIOMES.md).
   const asked = new URLSearchParams(location.search).get('thing');
@@ -60,6 +62,7 @@ export function createReal(deps) {
     },
     drop() {
       waiting.length = 0;
+      last.openingArray = openingArray;
       rig.takeDelay();
     },
     update(dt) {

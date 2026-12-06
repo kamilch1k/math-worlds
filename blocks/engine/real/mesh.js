@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { patchShader } from '../materials.js';
+import { patchShader, uTime } from '../materials.js';
 import { sheafGeometry } from './sheaf.js';
 
 // Enough for the largest object with its ground, and one wheat clump per square of 12 x 12.
@@ -7,9 +7,15 @@ const MAX_BOXES = 2000;
 const MAX_QUADS = 800;
 const MAX_SHEAVES = 144;
 const EMISSIVE = 1.4;
+const FIELD_WIND = `
+  vec3 root = instanceMatrix[3].xyz;
+  float bend = position.y * position.y;
+  transformed.x += sin(uTime * 2.2 + root.x * 1.1 + root.z * 0.4) * bend * 0.15;
+  transformed.z += cos(uTime * 1.8 + root.z * 0.9) * bend * 0.08;
+`;
 
 // Instances of one shape: each has its own atlas tiles, colour tint and glow.
-function instances(atlas, geometry, max, { castShadow, ...look }) {
+function instances(atlas, geometry, max, { castShadow, wind = false, ...look }) {
   const attribute = (name, size) => {
     const values = new THREE.InstancedBufferAttribute(new Float32Array(max * size), size);
     values.setUsage(THREE.DynamicDrawUsage);
@@ -19,9 +25,10 @@ function instances(atlas, geometry, max, { castShadow, ...look }) {
   const tiles = attribute('aTiles', 3);
   const looks = attribute('aLook', 4);
   const material = new THREE.MeshStandardMaterial({ map: atlas.map, emissiveMap: atlas.glowMap, emissive: 0xffffff, emissiveIntensity: EMISSIVE, roughness: 0.85, ...look });
-  patchShader(material, 'real-pieces', {
-    vertexHead: `attribute vec3 aTiles;\nattribute vec4 aLook;\nvarying vec4 vLook;\n${atlas.glsl}`,
+  patchShader(material, wind ? 'real-pieces-wind' : 'real-pieces', {
+    vertexHead: `attribute vec3 aTiles;\nattribute vec4 aLook;\nvarying vec4 vLook;\n${wind ? 'uniform float uTime;' : ''}\n${atlas.glsl}`,
     vertex: {
+      begin_vertex: wind ? FIELD_WIND : '',
       uv_vertex: [
         'float tileId = normal.y > 0.5 ? aTiles.y : normal.y < -0.5 ? aTiles.z : aTiles.x;',
         'vMapUv = atlasUv(tileId, uv);',
@@ -34,6 +41,7 @@ function instances(atlas, geometry, max, { castShadow, ...look }) {
       map_fragment: 'diffuseColor.rgb *= vLook.rgb;',
       emissivemap_fragment: 'totalEmissiveRadiance += diffuseColor.rgb * vLook.a;',
     },
+    uniforms: wind ? { uTime } : {},
   });
   const mesh = new THREE.InstancedMesh(geometry, material, max);
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -78,7 +86,7 @@ export function createPieceMesh(atlas, palette) {
   const shapes = {
     box: instances(atlas, box, MAX_BOXES, { castShadow: true }),
     quad: instances(atlas, quad, MAX_QUADS, { castShadow: false }),
-    sheaf: instances(atlas, sheafGeometry(palette), MAX_SHEAVES, { castShadow: false, vertexColors: true, side: THREE.DoubleSide }),
+    sheaf: instances(atlas, sheafGeometry(palette), MAX_SHEAVES, { castShadow: false, wind: true, vertexColors: true, side: THREE.DoubleSide }),
   };
   const all = Object.values(shapes);
 

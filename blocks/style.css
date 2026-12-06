@@ -17,39 +17,50 @@ body { background: var(--page); }
 .key, .topic, .big-button, .ghost-button, .toggle, .lang { border-radius: 10px; }
 .answer { border-radius: 10px; border-style: solid; }
 
-/* Island switcher: bottom left beside the card on wide screens, under the top bar on phones. */
+/* Scrollable island dock. Keep it to one row so the island stays visible behind it. */
 .isles {
   position: fixed;
   left: 14px;
   bottom: 14px;
-  max-width: calc(100% - 440px);
+  width: max-content;
+  max-width: calc(100% - 425px);
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px;
+  padding: 5px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff78 transparent;
+  border: 1px solid #ffffff54;
+  border-radius: 15px;
+  background: #15201dbd;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px #100d204c;
   z-index: 1;
 }
+.isles:empty, body:has(.hud[data-screen='sheet']) .isles { display: none; }
 .isle {
   display: grid;
   justify-items: center;
   gap: 4px;
-  width: 66px;
-  padding: 8px 2px 6px;
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
-  transition: transform 0.12s;
+  flex: 0 0 64px;
+  padding: 7px 3px;
+  border-radius: 9px;
+  background: #ffffff0d;
+  color: #fbfff8;
+  text-decoration: none;
+  transition: background-color 160ms ease;
 }
-.isle:hover { transform: translateY(-2px); }
-.isle:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22); }
-.isle.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 0 var(--accent-shade); }
+.isle:hover { background: #ffffff2b; }
+.isle:focus-visible { outline: 2px solid white; outline-offset: -2px; }
+.isle.active { background: var(--accent); color: var(--accent-ink); }
 .isle-icon { width: 32px; height: 32px; image-rendering: pixelated; }
 .isle-name { font-size: 11px; font-weight: 800; white-space: nowrap; }
 
 @media (max-width: 859px) {
   .title { font-size: 18px; }
-  .isles { left: 8px; right: 8px; top: 66px; bottom: auto; max-width: none; justify-content: center; gap: 5px; }
-  .isle { width: 40px; height: 40px; padding: 0; align-content: center; }
+  .isles { left: 50%; top: 64px; bottom: auto; max-width: calc(100% - 20px); transform: translateX(-50%); }
+  .isle { flex-basis: 44px; height: 44px; padding: 0; align-content: center; }
   .isle-icon { width: 28px; height: 28px; }
   .isle-name { display: none; }
 }
@@ -58,7 +69,4 @@ body { background: var(--page); }
   .brand { font-size: 9px; }
 }
 
-/* Eight islands do not fit in one row beside the card here, so they sit four by two. */
-@media (min-width: 860px) and (max-width: 1100px) {
-  .isles { display: grid; grid-template-columns: repeat(4, 66px); }
-}
+@media (prefers-reduced-motion: reduce) { .isle { transition: none; } }

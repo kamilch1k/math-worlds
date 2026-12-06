@@ -8,6 +8,12 @@ export const ISLES = [
     icon: ['...ww...', '..wyyw..', '...ww...', '....d...', 'gggggggg', 'gdgggdgg', 'bbbbbbbb', 'bbbbbbbb'],
   },
   {
+    id: 'harvest',
+    name: { ru: 'Урожай', en: 'Harvest' },
+    colors: { w: '#fff2c5', b: '#795437', y: '#ffcf60', d: '#ca8739', g: '#72a64d', r: '#617f6c' },
+    icon: ['.w...w..', '.ww.w...', '..wbw...', '.wbrw...', 'w.br.ww.', '..brr.y.', '.ydyyyd.', 'gggggggg'],
+  },
+  {
     id: 'lava',
     name: { ru: 'Лава', en: 'Lava' },
     colors: { r: '#ff4d1a', o: '#ffa21a', y: '#ffe14d', k: '#3a2a30', s: '#5d4a52' },

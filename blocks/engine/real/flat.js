@@ -1,6 +1,7 @@
 // Things laid out on the ground: wheat field, garden, flower bed, floor and path, one per square.
 import { flatGrid } from './grid.js';
 import { shade, tintOf } from './parts.js';
+import { buildField } from './field.js';
 
 // A tilled square lying just over the terrace.
 const SOIL = { w: 0.96, h: 0.04, d: 1.0 };
@@ -14,13 +15,6 @@ function stem(spot, palette, height) {
   const tint = tintOf(palette.sprout);
   pieces.box(x, SOIL.h, z, 0.11, height, 0.11, 'plain', { group, born, tint, part: 'unit' });
   for (const side of [-1, 1]) pieces.box(x + side * 0.16, SOIL.h + height * 0.45, z, 0.26, 0.08, 0.18, 'plain', { group, born, tint, part: 'unit' });
-}
-
-// One clump of wheat to a square, so the clumps count like the squares.
-function wheat(spot, palette) {
-  const { pieces, group, x, z, born } = spot;
-  soil(spot, palette);
-  pieces.box(x, SOIL.h, z, 1, 1, 1, 'plain', { shape: 'sheaf', group, born, glow: palette.cropGlow, part: 'crop' });
 }
 
 function sprout(spot, palette) {
@@ -51,7 +45,7 @@ const flat = (id, cell, use, options = {}) => ({
   build: (rig, rows, cols, extra) => ({ ...flatGrid(rig, rows, cols, { ...options, ...extra }, (spot) => cell(spot, rig.palette)), use }),
 });
 
-export const FIELD = flat('field', wheat, 'harvest');
+export const FIELD = { id: 'field', build: buildField };
 export const GARDEN = flat('garden', sprout, 'bloom');
 export const FLOWER_BED = flat('flowers', flower, 'fly');
 export const FLOOR = flat('floor', paving, 'fly', { pitchX: 1.08, pitchZ: 1.22 });
