@@ -14,7 +14,7 @@ const PLAIN_FACTS = new Set(['add10', 'sub10', 'times', 'divide', 'mix', 'add100
 const FRACTION_ANSWERS = new Set(['frac-read', 'frac-add', 'frac-sub', 'frac-add-diff', 'frac-simplify', 'frac-simplify-big']);
 const SIGNED_GROUP = 'neg';
 // A number token: an optional own sign ('− 5'), then the number; signed topics also write −4 and (−4).
-const NUMBER_TEXT = /^(?:[+−×:] )?\d+$/;
+const NUMBER_TEXT = /^(?:[+−×:] )?(?:\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]*|\(\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]+\)[⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/;
 const SIGNED_TEXT = /^(?:[+−×:] )?(?:−?\d+|\(−\d+\))$/;
 // What the geometry picture measures, and where a walk picture stands at the end.
 const MEASURED = {
@@ -50,15 +50,19 @@ const ARITH = {
   '×': (p, q) => rational(p.n * q.n, p.d * q.d),
   ':': (p, q) => rational(p.n * q.d, p.d * q.n),
   '/': (p, q) => rational(p.n * q.d, p.d * q.n),
+  '^': (p, q) => rational(p.n ** q.n, p.d ** q.n),
 };
-const PRECEDENCE = { '+': 1, '−': 1, '×': 2, ':': 2, '/': 3 };
+const PRECEDENCE = { '+': 1, '−': 1, '×': 2, ':': 2, '/': 3, '^': 4 };
+// 2³ is 2^3: superscript digits become a power sign and plain digits.
+const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const unsuper = (text) => text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (run) => `^${[...run].map((c) => SUPERSCRIPT.indexOf(c)).join('')}`);
 const same = (p, q) => p.n === q.n && p.d === q.d;
 
 // Shunting-yard over one side of a line; '?' and the letters x, y, P, S are the unknown, '3x' is 3 × x,
 // and a '−' with no value before it is a negative sign (−4, (−3)).
 const UNKNOWN = /^[xyPS?]$/;
 function evaluate(text, unknown) {
-  const parts = text.match(/\d+|[xyPS?()+−×:/]/g) ?? [];
+  const parts = unsuper(text).match(/\d+|[xyPS?()+−×:/^]/g) ?? [];
   const values = [];
   const ops = [];
   const reduce = () => {
@@ -67,7 +71,8 @@ function evaluate(text, unknown) {
     values.push(ARITH[sign](values.pop(), right));
   };
   const pushOp = (sign) => {
-    while (ops.length && ops.at(-1) !== '(' && PRECEDENCE[ops.at(-1)] >= PRECEDENCE[sign]) reduce();
+    // '^' groups to the right; the others to the left.
+    while (ops.length && ops.at(-1) !== '(' && PRECEDENCE[ops.at(-1)] >= PRECEDENCE[sign] + (sign === '^' ? 1 : 0)) reduce();
     ops.push(sign);
   };
   let afterValue = false;
@@ -122,7 +127,8 @@ function checkTokens(tokens, context, signed) {
     if (token.role === 'num') {
       check((signed ? SIGNED_TEXT : NUMBER_TEXT).test(token.text), `bad number token "${token.text}"`, context);
       const afterSign = tokens[i - 1]?.role === 'op';
-      check(!token.text.startsWith('(') || afterSign, 'bracketed number not after a sign', context);
+      // (2³)² is a power of a power; other brackets around a number only follow a sign.
+      check(!token.text.startsWith('(') || afterSign || /^\(\d+[⁰¹²³⁴⁵⁶⁷⁸⁹]+\)/.test(token.text), 'bracketed number not after a sign', context);
       check(!token.text.startsWith('−') || !afterSign, 'negative number after a sign needs brackets', context);
     }
   });

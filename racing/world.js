@@ -4,6 +4,7 @@ import { local } from '../core/i18n.js';
 import { play } from '../core/sound.js';
 import { createAtmosphere, createCanyon, seedRandom } from './canyon.js';
 import { createCar } from './car.js';
+import { createRivals } from './rivals.js';
 import { createGate, createTrack, heading, path } from './track.js';
 
 export const META = {
@@ -21,6 +22,10 @@ const MESSAGES = {
   finish: { ru: 'Финиш!', en: 'Finish!' },
   nitro: { ru: 'Нитро!', en: 'Nitro!' },
   speed: { ru: 'км/ч', en: 'km/h' },
+  place: { ru: 'Место', en: 'Place' },
+  overtake: { ru: 'Обгон!', en: 'Overtake!' },
+  win: { ru: 'Финиш! Ты первый!', en: 'Finish! You won!' },
+  podium: { ru: 'Финиш! Ты на подиуме!', en: 'Finish! You made the podium!' },
 };
 
 const CHECKPOINT_SIZE = 4;
@@ -41,7 +46,8 @@ function createDashboard() {
   sectors.append(...lights);
   sectors.setAttribute('aria-hidden', 'true');
   progress.append(count, sectors);
-  dash.append(speedometer, progress);
+  const standing = el('div', 'race-place');
+  dash.append(speedometer, progress, standing);
   dash.hidden = true;
 
   const toast = el('div', 'race-toast');
@@ -51,6 +57,7 @@ function createDashboard() {
   document.body.append(overlay);
   let cleared = 0;
   let lastSpeed = -1;
+  let place = '';
   let activeMessage = null;
   let timer = 0;
 
@@ -58,6 +65,7 @@ function createDashboard() {
     unit.textContent = local(MESSAGES.speed);
     count.textContent = `${local(MESSAGES.progress)} ${Math.floor(cleared / CHECKPOINT_SIZE)}`;
     lights.forEach((light, i) => light.classList.toggle('active', cleared % CHECKPOINT_SIZE > i));
+    standing.textContent = place && `${local(MESSAGES.place)} ${place}`;
     if (activeMessage) toast.textContent = local(MESSAGES[activeMessage]);
   }
   window.addEventListener('langchange', render);
@@ -70,6 +78,10 @@ function createDashboard() {
       if (kmh === lastSpeed) return;
       lastSpeed = kmh;
       value.textContent = String(kmh);
+    },
+    setPlace(now, of) {
+      place = `${now}/${of}`;
+      render();
     },
     setProgress(solved) {
       cleared = solved;
@@ -136,8 +148,8 @@ export function createWorld(stage) {
   const track = createTrack(scene);
   const gate = createGate(scene);
   const car = createCar({ color: 0x85e5c8, stripe: 0xf27050, number: '24' });
-  const rival = createCar({ color: 0xf07851, stripe: 0xefe4be, rival: true });
-  scene.add(car.group, rival.group);
+  scene.add(car.group);
+  const rivals = createRivals(scene);
   const speedLines = createSpeedLines(scene);
   const dash = createDashboard();
   const look = new T.Vector3();
@@ -152,6 +164,7 @@ export function createWorld(stage) {
   let pass = null;
   let finishGate = null;
   let finishFrame = 0;
+  let place = rivals.count;
 
   function reset(next) {
     mode = next;
@@ -163,8 +176,22 @@ export function createWorld(stage) {
     finishFrame = 0;
     dash.clear();
     dash.setProgress(0);
+    rivals.reset(distance);
+    place = rivals.count;
+    dash.setPlace(place, rivals.count);
     dash.setSpeed(0);
     dash.show(next === 'play');
+  }
+
+  function updatePlace() {
+    const now = rivals.place(distance);
+    if (now === place) return;
+    if (now < place) {
+      dash.notify('overtake');
+      play([{ f: 520, to: 880, d: 0.18, type: 'triangle', gain: 0.05 }]);
+    }
+    place = now;
+    dash.setPlace(place, rivals.count);
   }
 
   function render(dt, time) {
@@ -191,10 +218,8 @@ export function createWorld(stage) {
     car.group.rotation.y = bend + braking * 0.105;
     car.update(dt, time, speed, still ? 0 : -bend * (0.075 + boost * 0.045), braking * 0.028 - boost * 0.037, boost);
 
-    const lead = 19.7 + Math.sin(distance / 19) * 4.2 - boost * 9.8;
-    rival.group.position.set(path(distance + lead) - centre + 1.65, 0, -lead);
-    rival.group.rotation.y = heading(distance + lead);
-    rival.update(dt, time, speed * 0.86, 0, 0, 0);
+    rivals.update(dt, time, distance, mode === 'play');
+    if (mode === 'play') updatePlace();
     track.update(distance);
     canyon.update(distance, centre, path);
     speedLines(distance, still ? 0 : boost);
@@ -257,7 +282,7 @@ export function createWorld(stage) {
       boost = 0;
       braking = 0;
       dash.show(false);
-      dash.notify('finish');
+      dash.notify(place === 1 ? 'win' : place <= 3 ? 'podium' : 'finish');
     },
   };
 }

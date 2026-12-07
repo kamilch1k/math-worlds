@@ -9,10 +9,12 @@ import { GEOMETRY_TOPICS } from './topics/geometry.js';
 import { NEGATIVE_TOPICS } from './topics/negatives.js';
 import { tableTopic } from './topics/tables.js';
 import { ASTRO_GROUP, ASTRO_TOPICS } from './topics/astro/index.js';
+import { POWER_GROUP, POWER_TOPICS } from './topics/powers.js';
 
 export const GROUPS = [
   { id: 'count', sign: '+', name: { ru: 'Сложение и вычитание', en: 'Adding & taking away' } },
   { id: 'muldiv', sign: '×', name: { ru: 'Умножение и деление', en: 'Times & dividing' } },
+  POWER_GROUP,
   { id: 'frac', sign: '½', name: { ru: 'Дроби', en: 'Fractions' } },
   { id: 'eq', sign: 'x', name: { ru: 'Уравнения', en: 'Equations' } },
   { id: 'expr', sign: '( )', name: { ru: 'Порядок действий', en: 'Order of operations' } },
@@ -23,7 +25,7 @@ export const GROUPS = [
 // Ids are stable: best scores are saved under them.
 export const TOPICS = [
   ...ARITH_TOPICS, ...FRACTION_TOPICS, ...SIMPLIFY_TOPICS, ...EQUATION_TOPICS, ...EXPRESSION_TOPICS,
-  ...GEOMETRY_TOPICS, ...NEGATIVE_TOPICS,
+  ...GEOMETRY_TOPICS, ...NEGATIVE_TOPICS, ...POWER_TOPICS,
 ];
 
 // GROUPS and TOPICS are the maths every world lists; a page lists these only when its meta.groups names them.

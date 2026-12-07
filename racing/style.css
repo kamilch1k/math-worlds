@@ -63,6 +63,7 @@ html, body { background: #513b4c; }
 .race-speed b { color: #a2ffdf; font-size: 23px; font-weight: 800; line-height: 1; }
 .race-speed span, .race-progress { font: 600 11px/1.2 var(--font); }
 .race-progress { display: grid; gap: 5px; }
+.race-place { font: 900 italic 19px/1 var(--font); color: #8cf5d4; padding-left: 11px; border-left: 1px solid #e1b4ae40; }
 .race-sectors { display: flex; gap: 4px; }
 .race-sector { width: 14px; height: 4px; background: #727b81; border-radius: 4px; }
 .race-sector.active { background: #ffab7f; box-shadow: 0 0 7px #ff9a6d80; }
