@@ -1,9 +1,13 @@
 # Math Worlds
 
+The home page is a ring of small 3D dioramas, one per world (`home/diorama/`); spin it and press Play.
+
 Quick-fire maths for kids (the Math Rush loop: pick a topic, play a round, type answers),
 set in small 3D worlds that react to every answer. Static site, no build step, hosted on GitHub Pages.
 
-Topics come in seven menu groups: adding and taking away (`count`), times and dividing (`muldiv`),
+Topics come in eight menu groups: adding and taking away (`count`), times and dividing (`muldiv`),
+powers (`pow`: squares, cubes, powers of 2 and 10, finding the power or the number, the 0 and 1 rules,
+the power rules and sums with powers),
 fractions (`frac`, with reducing: simplify a fraction, simplify bigger ones, find the biggest common divisor;
 only lowest terms count, and an equal but unreduced answer just asks to go on), equations (`eq`),
 order of operations (`expr`), geometry: area and perimeter (`geo`), and negative numbers on a scale,

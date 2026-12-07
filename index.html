@@ -2,34 +2,36 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Math Worlds</title>
   <link rel="icon" href="assets/icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap">
   <link rel="stylesheet" href="home/home.css">
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js" } }
+  </script>
 </head>
 <body>
-  <header class="topbar shell">
-    <h1 class="brand"><img src="assets/icon.svg" width="36" height="36" alt="">Math Worlds</h1>
+  <canvas class="ring" aria-hidden="true"></canvas>
+  <header class="topbar">
+    <div>
+      <h1 class="brand"><span>Math</span> <span>Worlds</span></h1>
+      <p class="tagline"></p>
+    </div>
     <div class="lang-row" role="group"></div>
   </header>
-  <main class="shell">
-    <section class="feature" aria-labelledby="feature-title">
-      <div class="feature-content">
-        <h2 id="feature-title"></h2>
-        <p class="feature-text"></p>
-        <a class="feature-play" href="blocks/?isle=harvest"><span class="feature-label"></span><span class="feature-arrow" aria-hidden="true"></span></a>
+  <main class="panel">
+    <section class="world-card" aria-live="polite">
+      <div class="world-info">
+        <h2 class="world-title"></h2>
+        <p class="world-text"></p>
+        <a class="play" href="blocks/"><span class="play-label"></span> ▶</a>
       </div>
     </section>
-    <section class="catalog" aria-labelledby="catalog-title">
-      <div class="catalog-heading">
-        <h2 id="catalog-title"></h2>
-        <p class="tagline"></p>
-      </div>
-      <div class="worlds"></div>
-    </section>
+    <p class="hint"></p>
+    <nav class="world-list"></nav>
   </main>
   <script type="module" src="home/home.js"></script>
 </body>
